@@ -143,5 +143,13 @@ test('ATDD-FE-05: temporizador automático usa referencias estables sin reinicia
   assert.equal(hookSource.includes('mutate({ file, fast: true }), [mutate]'), true);
   assert.equal(hookSource.includes('[mutation]'), false);
   assert.equal(appSource.includes('captureFromCameraRef.current(true)'), true);
-  assert.equal(appSource.includes('[isCameraOpen, autoScanEnabled, scanIntervalSec, serverReady]'), true);
+  assert.equal(appSource.includes('[isAutoVideoActive, autoScanEnabled, scanIntervalSec, serverReady]'), true);
+});
+
+test('ATDD-FE-06: frontend soporta detección automática tanto en videos subidos como en imágenes', () => {
+  const appSource = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/App.tsx'), 'utf-8');
+  assert.equal(appSource.includes('accept="image/*,video/*"'), true);
+  assert.equal(appSource.includes('uploadedVideoUrl'), true);
+  assert.equal(appSource.includes('uploadedVideoRef'), true);
+  assert.equal(appSource.includes("file.type.startsWith('video/')"), true);
 });

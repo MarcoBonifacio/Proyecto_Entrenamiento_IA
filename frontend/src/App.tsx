@@ -34,12 +34,13 @@ const clampScanInterval = (raw: string | number, fallback = DEFAULT_SCAN_INTERVA
 
 export default function App() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [uploadedVideoUrl, setUploadedVideoUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   // Estado de disponibilidad del motor IA en el backend
   const [serverReady, setServerReady] = useState(false);
 
-  // Estados para cámara en vivo y modo automático comercial
+  // Estados para cámara en vivo, video subido y modo automático comercial
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -51,6 +52,7 @@ export default function App() {
   const [lastScanTime, setLastScanTime] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const uploadedVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const {
@@ -136,6 +138,14 @@ export default function App() {
         });
 
         streamRef.current = stream;
+        setUploadedVideoUrl((prevUrl) => {
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          return null;
+        });
+        setPreviewUrl((prevUrl) => {
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          return null;
+        });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.play().catch(() => {});
@@ -168,8 +178,27 @@ export default function App() {
 
   const processFile = useCallback(
     (file: File) => {
+      if (file.type.startsWith('video/')) {
+        stopCamera();
+        setPreviewUrl((prevUrl) => {
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          return null;
+        });
+        setUploadedVideoUrl((prevUrl) => {
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          return URL.createObjectURL(file);
+        });
+        setScanCount(0);
+        setLastScanTime(null);
+        return;
+      }
+
       if (!file.type.startsWith('image/')) return;
       stopCamera();
+      setUploadedVideoUrl((prevUrl) => {
+        if (prevUrl) URL.revokeObjectURL(prevUrl);
+        return null;
+      });
       setPreviewUrl((prevUrl) => {
         if (prevUrl) URL.revokeObjectURL(prevUrl);
         return URL.createObjectURL(file);
@@ -179,17 +208,19 @@ export default function App() {
     [classify, stopCamera]
   );
 
-  // Captura recortando el 68% central (zona del marco guía) para eliminar ruido del fondo
+  // Captura fotograma desde cámara en vivo (68% central) o video subido (80% central)
   const captureFromCamera = useCallback(
     (liveMode: boolean): boolean => {
-      const video = videoRef.current;
+      const isCameraSource = Boolean(videoRef.current);
+      const video = videoRef.current || uploadedVideoRef.current;
       if (!video || video.readyState < 2 || video.videoWidth === 0) return false;
 
       const vw = video.videoWidth || 640;
       const vh = video.videoHeight || 480;
 
-      // Recorte cuadrado centrado (68% del lado menor) para que el residuo llene el encuadre
-      const cropSize = Math.floor(Math.min(vw, vh) * 0.68);
+      // Recorte cuadrado centrado para que el residuo llene el encuadre sin ruido periférico
+      const cropRatio = isCameraSource ? 0.68 : 0.8;
+      const cropSize = Math.floor(Math.min(vw, vh) * cropRatio);
       const sx = Math.floor((vw - cropSize) / 2);
       const sy = Math.floor((vh - cropSize) / 2);
 
@@ -257,8 +288,10 @@ export default function App() {
     setIntervalInput(String(seconds));
   };
 
+  const isAutoVideoActive = isCameraOpen || Boolean(uploadedVideoUrl);
+
   useEffect(() => {
-    if (!isCameraOpen || !autoScanEnabled || !serverReady) {
+    if (!isAutoVideoActive || !autoScanEnabled || !serverReady) {
       setCountdownSec(scanIntervalSec);
       return;
     }
@@ -284,7 +317,7 @@ export default function App() {
     }, 1000);
 
     return () => window.clearInterval(id);
-  }, [isCameraOpen, autoScanEnabled, scanIntervalSec, serverReady]);
+  }, [isAutoVideoActive, autoScanEnabled, scanIntervalSec, serverReady]);
 
   const handleSwitchCamera = () => {
     const nextMode = facingMode === 'environment' ? 'user' : 'environment';
@@ -335,9 +368,17 @@ export default function App() {
     setScanCount(0);
     setLastScanTime(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (uploadedVideoUrl) URL.revokeObjectURL(uploadedVideoUrl);
     setPreviewUrl(null);
+    setUploadedVideoUrl(null);
     reset();
   };
+
+  useEffect(() => {
+    return () => {
+      if (uploadedVideoUrl) URL.revokeObjectURL(uploadedVideoUrl);
+    };
+  }, [uploadedVideoUrl]);
 
   return (
     <main
@@ -384,7 +425,7 @@ export default function App() {
               )}
             </span>
 
-            {(previewUrl || isCameraOpen) && (
+            {(previewUrl || uploadedVideoUrl || isCameraOpen) && (
               <button
                 onClick={handleClear}
                 className="text-xs font-semibold flex items-center gap-1.5 text-[#0A3323] bg-white/60 hover:bg-white/85 px-3 py-1.5 rounded-xl border border-white/70 transition-all cursor-pointer shadow-2xs"
@@ -413,20 +454,20 @@ export default function App() {
           >
             <div>
               <h2 className="text-lg font-bold text-[#0A3323] mb-4">
-                Sube o toma una foto de tu residuo
+                Sube imagen/video o activa la cámara
               </h2>
 
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <label className={!serverReady ? 'pointer-events-none opacity-55' : ''}>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/*"
                     disabled={!serverReady}
                     onChange={handleFileChange}
                     className="hidden"
                   />
                   <span className="w-full flex items-center justify-center gap-2 bg-[#0A3323] text-white py-3 px-4 rounded-xl font-semibold text-sm cursor-pointer hover:bg-[#072519] transition-all shadow-sm">
-                    <Upload className="w-4 h-4" /> Subir Imagen
+                    <Upload className="w-4 h-4" /> Subir Imagen / Video
                   </span>
                 </label>
 
@@ -516,19 +557,39 @@ export default function App() {
               </div>
             </div>
 
-            {/* Área de cámara en vivo, vista previa o placeholder */}
+            {/* Área de cámara en vivo, video subido, vista previa o placeholder */}
             <div className="flex-1 min-h-[240px] rounded-xl border border-white/60 bg-white/30 flex items-center justify-center p-3 overflow-hidden">
-              {isCameraOpen ? (
+              {isAutoVideoActive ? (
                 <div className="relative w-full h-full flex flex-col items-center justify-center gap-3">
-                  {/* Contenedor de video con marco guía central y HUD comercial */}
+                  {/* Contenedor de video con HUD comercial compartido (cámara en vivo o video subido) */}
                   <div className="relative w-full max-h-64 rounded-lg overflow-hidden shadow-sm bg-black flex items-center justify-center">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="w-full max-h-64 object-cover"
-                    />
+                    {isCameraOpen ? (
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full max-h-64 object-cover"
+                      />
+                    ) : (
+                      <video
+                        ref={uploadedVideoRef}
+                        src={uploadedVideoUrl ?? undefined}
+                        controls
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        onLoadedData={() => {
+                          if (autoScanEnabled && serverReady && !isLoadingRef.current) {
+                            captureFromCameraRef.current(true);
+                            remainingRef.current = scanIntervalSec;
+                            setCountdownSec(scanIntervalSec);
+                          }
+                        }}
+                        className="w-full max-h-64 object-contain bg-black"
+                      />
+                    )}
 
                     {/* HUD superior sobre video */}
                     <div className="absolute top-2 inset-x-2 flex items-center justify-between gap-2 pointer-events-none z-10">
@@ -544,7 +605,9 @@ export default function App() {
                             autoScanEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
                           }`}
                         />
-                        {autoScanEnabled ? `AUTO · cada ${scanIntervalSec}s` : 'PAUSADO'}
+                        {autoScanEnabled
+                          ? `${isCameraOpen ? 'AUTO' : 'VIDEO AUTO'} · cada ${scanIntervalSec}s`
+                          : 'PAUSADO'}
                       </span>
 
                       <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#0A3323]/85 text-[#F7F4D5] border border-white/20 backdrop-blur-md flex items-center gap-1">
@@ -560,20 +623,29 @@ export default function App() {
                       </span>
                     </div>
 
-                    {/* Visor guía centrado */}
-                    <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-                      <div className="relative w-44 h-44 border-2 border-dashed border-[#d9f99d] rounded-2xl shadow-[0_0_0_9999px_rgba(10,51,35,0.35)] flex items-end justify-center pb-2 overflow-hidden">
-                        {isLoading && (
-                          <div className="absolute inset-x-0 h-12 pointer-events-none animate-scan-beam flex flex-col justify-end">
-                            <div className="w-full h-10 bg-gradient-to-t from-[#839958]/45 via-[#839958]/15 to-transparent blur-[2px]" />
-                            <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d9f99d] to-transparent shadow-[0_0_14px_3px_rgba(131,153,88,0.9)]" />
-                          </div>
-                        )}
-                        <span className="relative z-10 text-[10px] font-semibold bg-[#0A3323]/85 text-[#F7F4D5] px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <Scan className="w-3 h-3" /> Centra el residuo aquí
-                        </span>
+                    {/* Visor guía centrado (cámara) o haz de escaneo (video/cámara) */}
+                    {isCameraOpen ? (
+                      <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+                        <div className="relative w-44 h-44 border-2 border-dashed border-[#d9f99d] rounded-2xl shadow-[0_0_0_9999px_rgba(10,51,35,0.35)] flex items-end justify-center pb-2 overflow-hidden">
+                          {isLoading && (
+                            <div className="absolute inset-x-0 h-12 pointer-events-none animate-scan-beam flex flex-col justify-end">
+                              <div className="w-full h-10 bg-gradient-to-t from-[#839958]/45 via-[#839958]/15 to-transparent blur-[2px]" />
+                              <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d9f99d] to-transparent shadow-[0_0_14px_3px_rgba(131,153,88,0.9)]" />
+                            </div>
+                          )}
+                          <span className="relative z-10 text-[10px] font-semibold bg-[#0A3323]/85 text-[#F7F4D5] px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <Scan className="w-3 h-3" /> Centra el residuo aquí
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      isLoading && (
+                        <div className="absolute inset-x-3 h-12 pointer-events-none animate-scan-beam flex flex-col justify-end z-10">
+                          <div className="w-full h-10 bg-gradient-to-t from-[#839958]/45 via-[#839958]/15 to-transparent blur-[2px]" />
+                          <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d9f99d] to-transparent shadow-[0_0_14px_3px_rgba(131,153,88,0.9)]" />
+                        </div>
+                      )
+                    )}
                   </div>
 
                   {scanCount > 0 && (
@@ -617,17 +689,20 @@ export default function App() {
                       disabled={isLoading}
                       className="flex-1 flex items-center justify-center gap-2 bg-[#0A3323] text-white py-2.5 px-4 rounded-xl font-semibold text-sm cursor-pointer hover:bg-[#072519] transition-all shadow-sm disabled:opacity-55 disabled:cursor-not-allowed"
                     >
-                      <Camera className="w-4 h-4" /> Escanear ahora
+                      <Camera className="w-4 h-4" />{' '}
+                      {isCameraOpen ? 'Escanear ahora' : 'Escanear fotograma ahora'}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={handleSwitchCamera}
-                      title="Cambiar cámara"
-                      className="p-2.5 bg-white/80 text-[#0A3323] rounded-xl border border-white hover:bg-white cursor-pointer"
-                    >
-                      <SwitchCamera className="w-4 h-4" />
-                    </button>
+                    {isCameraOpen && (
+                      <button
+                        type="button"
+                        onClick={handleSwitchCamera}
+                        title="Cambiar cámara"
+                        className="p-2.5 bg-white/80 text-[#0A3323] rounded-xl border border-white hover:bg-white cursor-pointer"
+                      >
+                        <SwitchCamera className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : previewUrl ? (
@@ -650,13 +725,13 @@ export default function App() {
                 <div className="text-center text-[#0A3323]/65 space-y-2 p-4">
                   <Camera className="w-10 h-10 mx-auto opacity-50" />
                   <p className="text-sm font-medium">
-                    Sube, arrastra o pega una foto (
+                    Sube un video/foto, arrastra o pega (
                     <kbd className="px-1.5 py-0.5 text-xs bg-white/70 rounded border border-[#0A3323]/20 font-mono">
                       Ctrl + V
                     </kbd>
                     )
                   </p>
-                  <p className="text-xs opacity-75">Soporta JPG, PNG y WEBP</p>
+                  <p className="text-xs opacity-75">Soporta JPG, PNG, WEBP y videos MP4, WEBM, MOV</p>
                 </div>
               )}
             </div>
@@ -669,7 +744,7 @@ export default function App() {
             isError={isError}
             progress={progress}
             statusMessage={statusMessage}
-            keepResultWhileLoading={isCameraOpen && autoScanEnabled}
+            keepResultWhileLoading={isAutoVideoActive && autoScanEnabled}
           />
         </div>
       </div>
