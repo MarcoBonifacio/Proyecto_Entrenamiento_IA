@@ -12,7 +12,25 @@ import {
   Loader2,
   CheckCircle2,
   Scan,
+  Timer,
+  Play,
+  Pause,
+  Activity,
 } from 'lucide-react';
+
+const MIN_SCAN_INTERVAL_SEC = 1;
+const MAX_SCAN_INTERVAL_SEC = 120;
+const DEFAULT_SCAN_INTERVAL_SEC = 5;
+const PRESET_INTERVALS = [3, 5, 10, 15];
+
+const clampScanInterval = (raw: string | number, fallback = DEFAULT_SCAN_INTERVAL_SEC): number => {
+  if (typeof raw === 'string' && raw.trim() === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  const n = Math.round(parsed);
+  if (n < MIN_SCAN_INTERVAL_SEC) return MIN_SCAN_INTERVAL_SEC;
+  return Math.min(n, MAX_SCAN_INTERVAL_SEC);
+};
 
 export default function App() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -21,16 +39,23 @@ export default function App() {
   // Estado de disponibilidad del motor IA en el backend
   const [serverReady, setServerReady] = useState(false);
 
-  // Estados para cámara en vivo
+  // Estados para cámara en vivo y modo automático comercial
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [autoScanEnabled, setAutoScanEnabled] = useState(true);
+  const [scanIntervalSec, setScanIntervalSec] = useState<number>(DEFAULT_SCAN_INTERVAL_SEC);
+  const [intervalInput, setIntervalInput] = useState<string>(String(DEFAULT_SCAN_INTERVAL_SEC));
+  const [countdownSec, setCountdownSec] = useState<number>(DEFAULT_SCAN_INTERVAL_SEC);
+  const [scanCount, setScanCount] = useState<number>(0);
+  const [lastScanTime, setLastScanTime] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const {
     classify,
+    classifyLive,
     result,
     isLoading,
     isError,
@@ -38,6 +63,18 @@ export default function App() {
     statusMessage,
     reset,
   } = useClassifyImage();
+
+  const isLoadingRef = useRef(isLoading);
+  const serverReadyRef = useRef(serverReady);
+  const remainingRef = useRef(scanIntervalSec);
+
+  useEffect(() => {
+    isLoadingRef.current = isLoading;
+  }, [isLoading]);
+
+  useEffect(() => {
+    serverReadyRef.current = serverReady;
+  }, [serverReady]);
 
   // Verificar /health al abrir la aplicación hasta que los pesos estén cargados
   useEffect(() => {
@@ -138,42 +175,100 @@ export default function App() {
   );
 
   // Captura recortando el 68% central (zona del marco guía) para eliminar ruido del fondo
-  const handleCapturePhoto = () => {
-    const video = videoRef.current;
-    if (!video) return;
+  const captureFromCamera = useCallback(
+    (liveMode: boolean) => {
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
 
-    const vw = video.videoWidth || 640;
-    const vh = video.videoHeight || 480;
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 480;
 
-    // Recorte cuadrado centrado (68% del lado menor) para que el residuo llene el encuadre
-    const cropSize = Math.floor(Math.min(vw, vh) * 0.68);
-    const sx = Math.floor((vw - cropSize) / 2);
-    const sy = Math.floor((vh - cropSize) / 2);
+      // Recorte cuadrado centrado (68% del lado menor) para que el residuo llene el encuadre
+      const cropSize = Math.floor(Math.min(vw, vh) * 0.68);
+      const sx = Math.floor((vw - cropSize) / 2);
+      const sy = Math.floor((vh - cropSize) / 2);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = 448;
-    canvas.height = 448;
+      const canvas = document.createElement('canvas');
+      canvas.width = 448;
+      canvas.height = 448;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    // Ligero aumento de contraste (1.08) para resaltar bordes de botellas transparentes y plástico blanco
-    ctx.filter = 'contrast(1.08) saturate(1.05)';
-    ctx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, 448, 448);
+      // Ligero aumento de contraste (1.08) para resaltar bordes de botellas transparentes y plástico blanco
+      ctx.filter = 'contrast(1.08) saturate(1.05)';
+      ctx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, 448, 448);
 
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return;
           const file = new File([blob], `captura-${Date.now()}.jpg`, {
             type: 'image/jpeg',
           });
-          processFile(file);
-        }
-      },
-      'image/jpeg',
-      0.95
-    );
+          if (liveMode) {
+            classifyLive(file);
+            setScanCount((c) => c + 1);
+            setLastScanTime(new Date().toLocaleTimeString('es-PE', { hour12: false }));
+          } else {
+            processFile(file);
+          }
+        },
+        'image/jpeg',
+        0.95
+      );
+    },
+    [classifyLive, processFile]
+  );
+
+  const handleManualCameraCapture = () => {
+    captureFromCamera(true);
+    remainingRef.current = scanIntervalSec;
+    setCountdownSec(scanIntervalSec);
   };
+
+  const handleIntervalInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setIntervalInput(val);
+    const parsed = Number(val);
+    if (val.trim() !== '' && Number.isFinite(parsed) && parsed >= MIN_SCAN_INTERVAL_SEC) {
+      setScanIntervalSec(clampScanInterval(val, scanIntervalSec));
+    }
+  };
+
+  const handleIntervalInputBlur = () => {
+    const normalized = clampScanInterval(intervalInput, scanIntervalSec);
+    setScanIntervalSec(normalized);
+    setIntervalInput(String(normalized));
+  };
+
+  const handleSelectPreset = (seconds: number) => {
+    setScanIntervalSec(seconds);
+    setIntervalInput(String(seconds));
+  };
+
+  useEffect(() => {
+    if (!isCameraOpen || !autoScanEnabled || !serverReady) {
+      setCountdownSec(scanIntervalSec);
+      return;
+    }
+
+    remainingRef.current = scanIntervalSec;
+    setCountdownSec(scanIntervalSec);
+
+    const id = window.setInterval(() => {
+      if (isLoadingRef.current || !serverReadyRef.current) return;
+      remainingRef.current -= 1;
+      if (remainingRef.current <= 0) {
+        captureFromCamera(true);
+        remainingRef.current = scanIntervalSec;
+        setCountdownSec(scanIntervalSec);
+      } else {
+        setCountdownSec(remainingRef.current);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(id);
+  }, [isCameraOpen, autoScanEnabled, scanIntervalSec, serverReady, captureFromCamera]);
 
   const handleSwitchCamera = () => {
     const nextMode = facingMode === 'environment' ? 'user' : 'environment';
@@ -221,6 +316,8 @@ export default function App() {
   const handleClear = () => {
     stopCamera();
     setCameraError(null);
+    setScanCount(0);
+    setLastScanTime(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
     reset();
@@ -340,13 +437,74 @@ export default function App() {
                   {cameraError}
                 </p>
               )}
+
+              {/* Panel de Configuración de Detección Automática (Modo Comercial) */}
+              <div className="mb-3 rounded-xl border border-white/70 bg-white/55 p-3 shadow-2xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#0A3323]">
+                    <Timer className="w-4 h-4 text-[#0A3323]" />
+                    <span>Detección automática (Modo comercial)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAutoScanEnabled((prev) => !prev)}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+                      autoScanEnabled
+                        ? 'bg-emerald-600 text-white border-emerald-700'
+                        : 'bg-amber-100 text-amber-950 border-amber-300'
+                    }`}
+                  >
+                    {autoScanEnabled ? 'Activo' : 'Pausado'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="scan-interval-input" className="text-xs font-semibold text-[#0A3323]/85">
+                      Cada (seg):
+                    </label>
+                    <input
+                      id="scan-interval-input"
+                      type="number"
+                      min={MIN_SCAN_INTERVAL_SEC}
+                      max={MAX_SCAN_INTERVAL_SEC}
+                      step={1}
+                      value={intervalInput}
+                      onChange={handleIntervalInputChange}
+                      onBlur={handleIntervalInputBlur}
+                      className="w-16 rounded-lg border border-[#0A3323]/25 bg-white/90 px-2 py-1 text-xs font-bold text-[#0A3323] focus:outline-none focus:ring-2 focus:ring-[#0A3323]/40"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    {PRESET_INTERVALS.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => handleSelectPreset(sec)}
+                        className={`px-2 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
+                          scanIntervalSec === sec
+                            ? 'bg-[#0A3323] text-white border-[#0A3323]'
+                            : 'bg-white/75 text-[#0A3323] border-white hover:bg-white'
+                        }`}
+                      >
+                        {sec}s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-[#0A3323]/75 leading-snug">
+                  Procesa automáticamente el objeto enfocado cada {scanIntervalSec} s sin pulsar botones.
+                </p>
+              </div>
             </div>
 
             {/* Área de cámara en vivo, vista previa o placeholder */}
             <div className="flex-1 min-h-[240px] rounded-xl border border-white/60 bg-white/30 flex items-center justify-center p-3 overflow-hidden">
               {isCameraOpen ? (
                 <div className="relative w-full h-full flex flex-col items-center justify-center gap-3">
-                  {/* Contenedor de video con marco guía central */}
+                  {/* Contenedor de video con marco guía central y HUD comercial */}
                   <div className="relative w-full max-h-64 rounded-lg overflow-hidden shadow-sm bg-black flex items-center justify-center">
                     <video
                       ref={videoRef}
@@ -355,24 +513,97 @@ export default function App() {
                       muted
                       className="w-full max-h-64 object-cover"
                     />
+
+                    {/* HUD superior sobre video */}
+                    <div className="absolute top-2 inset-x-2 flex items-center justify-between gap-2 pointer-events-none z-10">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 backdrop-blur-md border ${
+                          autoScanEnabled
+                            ? 'bg-[#0A3323]/85 text-[#d9f99d] border-emerald-400/40'
+                            : 'bg-amber-950/80 text-amber-200 border-amber-400/40'
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            autoScanEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                          }`}
+                        />
+                        {autoScanEnabled ? `AUTO · cada ${scanIntervalSec}s` : 'PAUSADO'}
+                      </span>
+
+                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#0A3323]/85 text-[#F7F4D5] border border-white/20 backdrop-blur-md flex items-center gap-1">
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" /> Analizando...
+                          </>
+                        ) : autoScanEnabled ? (
+                          `Siguiente en ${countdownSec}s`
+                        ) : (
+                          'Manual'
+                        )}
+                      </span>
+                    </div>
+
                     {/* Visor guía centrado */}
                     <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-                      <div className="w-44 h-44 border-2 border-dashed border-[#d9f99d] rounded-2xl shadow-[0_0_0_9999px_rgba(10,51,35,0.35)] flex items-end justify-center pb-2">
-                        <span className="text-[10px] font-semibold bg-[#0A3323]/85 text-[#F7F4D5] px-2 py-0.5 rounded-full flex items-center gap-1">
+                      <div className="relative w-44 h-44 border-2 border-dashed border-[#d9f99d] rounded-2xl shadow-[0_0_0_9999px_rgba(10,51,35,0.35)] flex items-end justify-center pb-2 overflow-hidden">
+                        {isLoading && (
+                          <div className="absolute inset-x-0 h-12 pointer-events-none animate-scan-beam flex flex-col justify-end">
+                            <div className="w-full h-10 bg-gradient-to-t from-[#839958]/45 via-[#839958]/15 to-transparent blur-[2px]" />
+                            <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d9f99d] to-transparent shadow-[0_0_14px_3px_rgba(131,153,88,0.9)]" />
+                          </div>
+                        )}
+                        <span className="relative z-10 text-[10px] font-semibold bg-[#0A3323]/85 text-[#F7F4D5] px-2 py-0.5 rounded-full flex items-center gap-1">
                           <Scan className="w-3 h-3" /> Centra el residuo aquí
                         </span>
                       </div>
                     </div>
                   </div>
 
+                  {scanCount > 0 && (
+                    <div className="w-full flex items-center justify-between text-[11px] font-semibold text-[#0A3323] bg-white/65 border border-white/80 rounded-xl px-3 py-1.5">
+                      <span className="flex items-center gap-1.5">
+                        <Activity className="w-3.5 h-3.5 text-emerald-700" />
+                        Escaneos: <span className="font-bold">{scanCount}</span>
+                      </span>
+                      {lastScanTime && (
+                        <span className="text-[#0A3323]/75">
+                          Último: <span className="font-bold">{lastScanTime}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-2 w-full">
                     <button
                       type="button"
-                      onClick={handleCapturePhoto}
-                      className="flex-1 flex items-center justify-center gap-2 bg-[#0A3323] text-white py-2.5 px-4 rounded-xl font-semibold text-sm cursor-pointer hover:bg-[#072519] transition-all shadow-sm"
+                      onClick={() => setAutoScanEnabled((prev) => !prev)}
+                      className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl font-semibold text-xs cursor-pointer transition-all shadow-2xs border ${
+                        autoScanEnabled
+                          ? 'bg-amber-100 text-amber-950 border-amber-300 hover:bg-amber-200/80'
+                          : 'bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700'
+                      }`}
                     >
-                      <Camera className="w-4 h-4" /> Capturar y Clasificar
+                      {autoScanEnabled ? (
+                        <>
+                          <Pause className="w-3.5 h-3.5" /> Pausar Auto
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5" /> Activar Auto
+                        </>
+                      )}
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={handleManualCameraCapture}
+                      disabled={isLoading}
+                      className="flex-1 flex items-center justify-center gap-2 bg-[#0A3323] text-white py-2.5 px-4 rounded-xl font-semibold text-sm cursor-pointer hover:bg-[#072519] transition-all shadow-sm disabled:opacity-55 disabled:cursor-not-allowed"
+                    >
+                      <Camera className="w-4 h-4" /> Escanear ahora
+                    </button>
+
                     <button
                       type="button"
                       onClick={handleSwitchCamera}
@@ -422,6 +653,7 @@ export default function App() {
             isError={isError}
             progress={progress}
             statusMessage={statusMessage}
+            keepResultWhileLoading={isCameraOpen && autoScanEnabled}
           />
         </div>
       </div>

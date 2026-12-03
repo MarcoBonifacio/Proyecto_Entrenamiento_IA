@@ -90,3 +90,44 @@ test('ATDD-FE-03: frontend/dist/index.html compilado existe y referencia assets 
   assert.match(html, /\/assets\/index-.*\.js/);
   assert.match(html, /\/assets\/index-.*\.css/);
 });
+
+const MIN_SCAN_INTERVAL_SEC = 1;
+const MAX_SCAN_INTERVAL_SEC = 120;
+const DEFAULT_SCAN_INTERVAL_SEC = 5;
+
+const clampScanInterval = (raw, fallback = DEFAULT_SCAN_INTERVAL_SEC) => {
+  if (typeof raw === 'string' && raw.trim() === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  const n = Math.round(parsed);
+  if (n < MIN_SCAN_INTERVAL_SEC) return MIN_SCAN_INTERVAL_SEC;
+  return Math.min(n, MAX_SCAN_INTERVAL_SEC);
+};
+
+test('TDD-FE-03: clampScanInterval acota correctamente el intervalo configurable en segundos', () => {
+  assert.equal(clampScanInterval('10'), 10);
+  assert.equal(clampScanInterval('0'), 1);
+  assert.equal(clampScanInterval('200'), 120);
+  assert.equal(clampScanInterval('4.6'), 5);
+  assert.equal(clampScanInterval(''), 5);
+  assert.equal(clampScanInterval('abc'), 5);
+});
+
+test('ATDD-FE-04: modo automático comercial configurable integrado en App, hook y ResultCard', () => {
+  const appSource = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/App.tsx'), 'utf-8');
+  const hookSource = fs.readFileSync(
+    path.join(FRONTEND_ROOT, 'src/features/classification/hooks/useClassifyImage.ts'),
+    'utf-8'
+  );
+  const resultCardSource = fs.readFileSync(
+    path.join(FRONTEND_ROOT, 'src/features/classification/components/ResultCard.tsx'),
+    'utf-8'
+  );
+
+  assert.equal(appSource.includes('scan-interval-input'), true);
+  assert.equal(appSource.includes('autoScanEnabled'), true);
+  assert.equal(appSource.includes('scanIntervalSec'), true);
+  assert.equal(appSource.includes('PRESET_INTERVALS'), true);
+  assert.equal(hookSource.includes('classifyLive'), true);
+  assert.equal(resultCardSource.includes('keepResultWhileLoading'), true);
+});

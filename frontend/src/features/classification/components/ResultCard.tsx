@@ -9,6 +9,7 @@ interface ResultCardProps {
   isError?: boolean;
   progress: number;
   statusMessage: string;
+  keepResultWhileLoading?: boolean;
 }
 
 export const ResultCard: React.FC<ResultCardProps> = ({
@@ -17,6 +18,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   isError,
   progress,
   statusMessage,
+  keepResultWhileLoading = false,
 }) => {
   if (isError) {
     return (
@@ -34,6 +36,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       </div>
     );
   }
+
+  const showResult = Boolean(result && (!isLoading || keepResultWhileLoading));
 
   const recommendationText = result
     ? result.disposal_recommendation ||
@@ -71,11 +75,18 @@ export const ResultCard: React.FC<ResultCardProps> = ({
 
       {/* Bloque 2: Material Detectado */}
       <div className="bg-white/45 backdrop-blur-md rounded-2xl p-5 border border-white/60 shadow-sm">
-        {result && !isLoading ? (
+        {showResult && result ? (
           <div>
-            <span className="text-xs font-bold tracking-wider text-[#839958] uppercase">
-              Material Detectado
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold tracking-wider text-[#839958] uppercase">
+                Material Detectado
+              </span>
+              {isLoading && (
+                <span className="text-[11px] font-semibold bg-emerald-500/20 text-[#0A3323] border border-emerald-600/30 px-2 py-0.5 rounded-full animate-pulse">
+                  Actualizando...
+                </span>
+              )}
+            </div>
             <h3 className="text-3xl font-extrabold text-[#0A3323] capitalize mt-0.5">
               {result.emoji} {result.prediction}
             </h3>
@@ -114,7 +125,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
       <div className="bg-white/45 backdrop-blur-md rounded-2xl p-5 border border-white/60 shadow-sm flex-1 flex flex-col justify-between min-h-[145px]">
         <div>
           <div className="flex items-center gap-2 text-[#0A3323] font-bold text-base mb-2.5">
-            {result && !isLoading ? (
+            {showResult ? (
               <CheckCircle2 className="w-5 h-5 text-[#839958]" />
             ) : (
               <Sparkles className="w-5 h-5 text-[#0A3323]/40" />
@@ -122,9 +133,9 @@ export const ResultCard: React.FC<ResultCardProps> = ({
             <span>Desecho Recomendado</span>
           </div>
 
-          {result && !isLoading ? (
+          {showResult ? (
             <p className="text-sm text-[#0A3323]/90 leading-relaxed font-medium">
-              <TypewriterText text={recommendationText} speedMs={60} />
+              <TypewriterText text={recommendationText} speedMs={keepResultWhileLoading ? 20 : 60} />
             </p>
           ) : (
             <p className="text-sm text-[#0A3323]/50 leading-relaxed">

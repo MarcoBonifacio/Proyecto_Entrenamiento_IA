@@ -9,6 +9,8 @@ const ANALYSIS_STAGES = [
   'Calculando probabilidades y protocolo de disposición...',
 ];
 
+type ClassifyPayload = File | { file: File; fast?: boolean };
+
 export const useClassifyImage = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -22,9 +24,24 @@ export const useClassifyImage = () => {
   };
 
   const mutation = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (payload: ClassifyPayload) => {
+      const file = payload instanceof File ? payload : payload.file;
+      const fast = payload instanceof File ? false : Boolean(payload.fast);
+
       clearTimers();
       setIsAnalyzing(true);
+
+      if (fast) {
+        setProgress(35);
+        setStatusMessage('Escaneando objeto en vivo con ResNet-50...');
+        const apiResponse = await classifyImageFile(file);
+        setProgress(100);
+        setStatusMessage('Detección automática actualizada');
+        setFinalResult(apiResponse);
+        setIsAnalyzing(false);
+        return apiResponse;
+      }
+
       setFinalResult(null);
       setProgress(12);
       setStatusMessage(ANALYSIS_STAGES[0]);
@@ -78,6 +95,9 @@ export const useClassifyImage = () => {
     },
   });
 
+  const classify = useCallback((file: File) => mutation.mutate(file), [mutation]);
+  const classifyLive = useCallback((file: File) => mutation.mutate({ file, fast: true }), [mutation]);
+
   const resetAll = useCallback(() => {
     clearTimers();
     setIsAnalyzing(false);
@@ -88,7 +108,8 @@ export const useClassifyImage = () => {
   }, [mutation]);
 
   return {
-    classify: mutation.mutate,
+    classify,
+    classifyLive,
     result: finalResult,
     isLoading: isAnalyzing,
     isError: mutation.isError,
