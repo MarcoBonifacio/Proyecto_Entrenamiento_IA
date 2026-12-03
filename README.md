@@ -118,17 +118,14 @@ En el contenedor se fijan a `/app/models/ecoclasifica-resnet50` y `/app/frontend
 | 4 | `plastic` | Plástico |
 | 5 | `trash` | Basura general |
 
-- **Archivos del modelo** (`models/ecoclasifica-resnet50/`): `model.safetensors` (~94.3 MB), `config.json`, `label_mapping.json`, `preprocessor_config.json` y `training_args.bin`, sincronizados desde el entrenamiento oficial en Google Drive (<https://drive.google.com/drive/folders/1v9zZShmKc6Dfl13cTGgOZC4fCWb2Fxu7>).
-- **Gestión de los pesos del modelo (Git vs. Drive vs. Docker Hub):** Para mantener el repositorio Git ligero y evitar superar el límite de archivos pesados de GitHub, la carpeta `models/` está excluida en `.gitignore`. Sin embargo, **los 5 archivos del modelo afinado ya vienen empaquetados dentro de la imagen oficial publicada en Docker Hub (`yury1289/ecoclasifica:latest`)**, por lo que cualquier integrante del equipo o evaluador puede ejecutar el sistema completo con el modelo entrenado sin descargar pesos aparte.
-- **Métricas actuales (evaluación):** Accuracy ≈ **58.42 %**, F1 macro ≈ **0.4709**.
+- **Archivos del modelo** (`models/ecoclasifica-resnet50/`): `model.safetensors` (~94.3 MB), `config.json`, `label_mapping.json`, `preprocessor_config.json` y `training_metrics.json`, sincronizados inicialmente desde el entrenamiento del equipo en Google Drive (<https://drive.google.com/drive/folders/1v9zZShmKc6Dfl13cTGgOZC4fCWb2Fxu7>) y reentrenados en 2 etapas (**EXP-07**) sobre 3,720 imágenes reales multi-fondo balanceadas de `TrashBusters/combined` (620 por clase).
+- **Gestión de los pesos del modelo (Git vs. Drive vs. Docker Hub):** Para mantener el repositorio Git ligero y evitar superar el límite de archivos pesados de GitHub, las carpetas `models/` y `data/` están excluidas en `.gitignore`. Sin embargo, **los archivos completos del modelo reentrenado ya vienen empaquetados dentro de la imagen oficial publicada en Docker Hub (`yury1289/ecoclasifica:latest`)**, por lo que cualquier integrante del equipo o evaluador puede ejecutar el sistema completo sin descargar pesos aparte.
+- **Métricas actuales (EXP-07, split `test` real = 372 imágenes multi-fondo):** Accuracy = **85.22 %**, F1 macro = **0.8522**, Confianza media Top-1 = **82.69 %** (frente al baseline de 50.27 % en escenas reales y 58.42 % / 62.06 % iniciales en TrashNet).
 
 ### Limitaciones actuales
 
-- Rendimiento moderado: solo 5 épocas, entrenamiento en CPU y dataset pequeño.
-- TrashNet tiene fondos limpios y un objeto por imagen; con fondos complejos, varios objetos o poca luz la precisión baja.
-- Clasifica por material, no por estado (suciedad, mezcla de materiales) ni por reglas de reciclaje locales.
-- La clase `trash` es heterogénea y la más difícil de predecir.
-- No hay umbral de rechazo: siempre devuelve una de las 6 clases, aunque la confianza sea baja.
+- Clasifica por tipo de material visual, no por estado de suciedad orgánica ni por reglas locales específicas de cada municipio.
+- No hay umbral de rechazo *Out-of-Distribution*: siempre devuelve una de las 6 clases aunque el objeto fotografiado no sea un residuo ni pertenezca al dominio reciclable.
 - Si falta el modelo afinado en una ejecución local fuera de Docker, el backend recurre automáticamente a ResNet-50 base con cabeza sin entrenar y descarga pesos de Hugging Face (requiere internet); el campo `modelo_afinado_disponible` de `/health` lo indica.
 
 ---
@@ -156,42 +153,51 @@ El archivo `Dockerfile` empaqueta en una sola unidad portable el backend FastAPI
 
 ### 4.2. Construcción de la imagen Docker
 
-Desde la raíz del proyecto (`Proyecto_Entrenamiento_IA`), la imagen se construye y etiqueta hacia el repositorio oficial de Docker Hub (`yury1289/ecoclasifica:latest`):
+Desde la raíz del proyecto (`Proyecto_Entrenamiento_IA`), la imagen se construye directamente con el nombre oficial del repositorio en Docker Hub (`yury1289/ecoclasifica:latest`):
 
-```bat
-docker build -t ecoclasifica:latest .
-docker tag ecoclasifica:latest yury1289/ecoclasifica:latest
+```powershell
+docker build -t yury1289/ecoclasifica:latest .
 ```
 
 Para publicar la imagen en Docker Hub:
 
-```bat
+```powershell
 docker login -u yury1289
 docker push yury1289/ecoclasifica:latest
 ```
 
-### 4.3. Ejecución del contenedor
+### 4.3. Ejecución y ciclo de vida del contenedor (100 % CLI)
 
-Cualquier integrante del equipo o el docente puede descargar y ejecutar el contenedor directamente desde Docker Hub en Windows (`cmd.exe` o PowerShell):
+Cualquier integrante del equipo o el docente puede descargar y ejecutar el contenedor directamente desde Docker Hub en Windows (`PowerShell` o `cmd.exe`), sin usar Docker Desktop GUI:
 
-```bat
+```powershell
 docker pull yury1289/ecoclasifica:latest
-docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest
+docker run -d --name ecoclasifica -p 8000:8000 --restart unless-stopped yury1289/ecoclasifica:latest
 ```
 
-Comandos útiles de administración del contenedor:
+*(Si el puerto `8000` ya está ocupado en tu PC, usa un puerto alterno como `-p 8080:8000` y abre `http://localhost:8080/ui`.)*
 
-```bat
+Comandos completos de monitoreo y ciclo de vida del contenedor (consulta también la guía detallada en [docs/GUIA_USO_DOCKER_CLI_PASO_A_PASO.md](docs/GUIA_USO_DOCKER_CLI_PASO_A_PASO.md)):
+
+```powershell
 docker ps --filter "name=ecoclasifica"
 docker logs -f ecoclasifica
+docker inspect --format "{{.State.Health.Status}}" ecoclasifica
+docker stats --no-stream ecoclasifica
+docker pause ecoclasifica
+docker unpause ecoclasifica
+docker stop ecoclasifica
+docker start ecoclasifica
+docker restart ecoclasifica
 docker rm -f ecoclasifica
+docker rmi yury1289/ecoclasifica:latest
 ```
 
 ### 4.4. Demostración del funcionamiento del sistema desde el contenedor
 
 Con el contenedor activo en el puerto `8000`, el sistema completo se demuestra en tiempo real desde:
 
-- **Interfaz gráfica web (React SPA):** <http://localhost:8000/ui> (permite subir o arrastrar una imagen de residuo, usar la cámara o pegar con `Ctrl + V` y visualizar la categoría, porcentaje de confianza, desglose de las 6 clases y recomendación ecológica).
+- **Interfaz gráfica web (React SPA):** <http://localhost:8000/ui> (soporta subida o arrastre de **imágenes y videos grabados `MP4`/`WEBM`/`MOV`**, pegado `Ctrl + V` y **cámara en vivo con modo automático comercial configurable `1–120 s`**, mostrando categoría, porcentaje de confianza, desglose de las 6 clases y recomendación ecológica).
 - **Documentación interactiva Swagger (OpenAPI):** <http://localhost:8000/docs> (permite probar en vivo `GET /health`, `GET /classes`, `POST /classify` y `POST /classify/base64`).
 - **Verificación de estado (Health Check):** <http://localhost:8000/health> → devuelve `{"status": "ok", "servicio": "EcoClasifica API", "modelo_afinado_disponible": true, ...}`.
 
@@ -260,10 +266,9 @@ python -m uvicorn src.fastapi_app:app --host 0.0.0.0 --port 8000 --reload
   python -m flake8 src/ --max-line-length=120
   cd frontend; npm.cmd test
   ```
-- **Entrenamiento desde cero (opcional):**
+- **Entrenamiento desde cero en 2 etapas (opcional):**
   ```powershell
-  python preparar_datos.py
-  python training/train.py --epochs 5
+  python training/train.py --init_from microsoft/resnet-50 --dataset_dir ./data/combined_real --finetune_epochs 3
   ```
 
 ## 6. Estructura del repositorio
@@ -273,6 +278,7 @@ Proyecto_Entrenamiento_IA/
 ├── Dockerfile                      # Imagen de producción (FastAPI + React build + ResNet-50)
 ├── docker-compose.yml              # Orquestación del contenedor en el puerto 8000:8000
 ├── .dockerignore                   # Exclusión de archivos temporales y pesados en el contexto de build
+├── requirements-docker.txt         # Dependencias estrictas CPU-only para imagen Docker ligera
 ├── requirements.txt                # Dependencias de Python (FastAPI, Uvicorn, PyTorch, Transformers, Pillow)
 ├── src/                            # Backend y lógica de negocio (fastapi_app.py, routes.py, model.py, preprocess.py, postprocess.py, ecoclasifica.py)
 ├── frontend/                       # SPA en React 19 + TypeScript + Vite (dist/ en /ui + tests/classification.test.mjs)
@@ -291,9 +297,10 @@ Proyecto_Entrenamiento_IA/
 | [Marco de Trabajo SCRUM](docs/SCRUM_PROYECTO_ECOCLASIFICA.md) | Roles Scrum, 4 Sprints, estimación Fibonacci (68 SP), Burndown, ceremonias (*Planning, Daily, Review, Retrospective*), DoR y DoD (**Competencia b**). |
 | [Presentación Interactiva Actualizada (HTML)](docs/EcoClasifica_Presentacion_Actualizada.html) | Deck completo de 22 diapositivas actualizado con SCRUM, modelo Drive, TTA, cámara móvil, Docker CPU y pruebas ATDD. |
 | [Guía Práctica Docker por Comandos CLI (HTML)](docs/Guia_Docker_CLI_Exposicion.html) | Guía interactiva de 12 diapositivas para manejar y explicar Docker 100% por terminal (`cmd.exe`/PowerShell) sin Docker Desktop GUI, con guion de 90s, Plan B y 10 preguntas. |
+| [Guía Paso a Paso de Docker por Comandos CLI (Markdown)](docs/GUIA_USO_DOCKER_CLI_PASO_A_PASO.md) | Manual paso a paso explicando cada comando y flag (`pull`, `build`, `run`, `ps`, `logs`, `inspect`, `stats`, `exec`, `pause/unpause`, `stop/start/restart`, `rm -f`, `rmi`, `prune`, `push` y `docker compose`). |
 | [Product Backlog, Gestión y Sostenibilidad](docs/PRODUCT_BACKLOG_Y_GESTION.md) | PBIs (`PBI-01` a `PBI-07`) vinculados a ramas remotas, Historias de Usuario, **Definition of Done (DoD)** y **Sostenibilidad** (Requisitos `a`, `c`, `d`, `e` y Competencia `b`). |
 | [Wireframes de Interfaz (`docs/wireframes/`)](docs/wireframes/wf_01_carga_e_inicio.svg) | Bocetos SVG de las 3 pantallas principales: [Carga e Inicio](docs/wireframes/wf_01_carga_e_inicio.svg), [Cámara Guiada y Escaneo TTA](docs/wireframes/wf_02_camara_guiada_y_escaneo.svg) y [Resultados y Errores](docs/wireframes/wf_03_resultados_y_recomendacion.svg) (Requisito `a`). |
-| [Experimentación y Métricas de IA](docs/EXPERIMENTACION_Y_METRICAS_IA.md) | 5 experimentos (`EXP-01` a `EXP-05`), auditoría de `training_args.bin` del Drive, análisis de logits y [diagrama de experimentos](docs/matriz_confusion_y_experimentos.svg) (Requisito `f` y Competencia `a`). |
+| [Experimentación y Métricas de IA](docs/EXPERIMENTACION_Y_METRICAS_IA.md) | 7 experimentos (`EXP-01` a `EXP-07`), comparativo TrashNet vs. `TrashBusters/combined`, auditoría del modelo y [diagrama de experimentos](docs/matriz_confusion_y_experimentos.svg) (Requisito `f` y Competencia `a`). |
 | [Justificación Tecnológica y Alternativas](docs/JUSTIFICACION_TECNOLOGICA_Y_ALTERNATIVAS.md) | Matrices comparativas de ResNet-50, FastAPI, React 19, Docker, Scrum+Gitflow y TDD/ATDD frente a sus alternativas (Requisito `j` y Competencia `c`). |
 | [Observaciones del Docente y Mejoras](docs/MEJORAS_Y_OBSERVACIONES_DOCENTE.md) | Trazabilidad completa de retroalimentaciones recibidas, acciones correctivas y resultados en el incremento final (Requisito `k` y Consideración `f`). |
 | [Manual Técnico Detallado (PDF)](docs/Manual_Tecnico_Detallado_EcoClasifica.pdf) | Manual técnico imprimible consolidado en PDF dentro de `docs/`. |
