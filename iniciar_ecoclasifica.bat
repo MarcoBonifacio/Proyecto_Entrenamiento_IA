@@ -38,9 +38,17 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM 4. Iniciar backend en nueva ventana con entorno virtual y --loop asyncio
+REM 4. Iniciar backend en nueva ventana detectando entorno virtual o Python del sistema
 echo [4/5] Iniciando backend en el puerto 8000...
-start "API EcoClasifica" cmd /k "venv\Scripts\activate.bat && uvicorn src.fastapi_app:app --host 127.0.0.1 --port 8000 --loop asyncio"
+if exist "venv\Scripts\activate.bat" (
+    start "API EcoClasifica" cmd /k "call venv\Scripts\activate.bat && python -m uvicorn src.fastapi_app:app --host 127.0.0.1 --port 8000 --loop asyncio"
+) else if exist ".venv\Scripts\activate.bat" (
+    start "API EcoClasifica" cmd /k "call .venv\Scripts\activate.bat && python -m uvicorn src.fastapi_app:app --host 127.0.0.1 --port 8000 --loop asyncio"
+) else if exist "..\venv\Scripts\activate.bat" (
+    start "API EcoClasifica" cmd /k "call ..\venv\Scripts\activate.bat && python -m uvicorn src.fastapi_app:app --host 127.0.0.1 --port 8000 --loop asyncio"
+) else (
+    start "API EcoClasifica" cmd /k "python -m uvicorn src.fastapi_app:app --host 127.0.0.1 --port 8000 --loop asyncio"
+)
 
 REM 5. Esperar 18 segundos y abrir tunel HTTPS en otra ventana
 echo [5/5] Esperando 18 segundos a que cargue el modelo...
