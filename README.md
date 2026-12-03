@@ -166,16 +166,22 @@ docker login -u yury1289
 docker push yury1289/ecoclasifica:latest
 ```
 
-### 4.3. Ejecución y ciclo de vida del contenedor (100 % CLI)
+### 4.3. Ejecución y ciclo de vida del contenedor (100 % CLI + Túnel HTTPS integrado)
 
-Cualquier integrante del equipo o el docente puede descargar y ejecutar el contenedor directamente desde Docker Hub en Windows (`PowerShell` o `cmd.exe`), sin usar Docker Desktop GUI:
+Cualquier integrante del equipo o el docente puede descargar y ejecutar el contenedor directamente desde Docker Hub en Windows (`PowerShell` o `cmd.exe`), sin instalar Python, Node ni `cloudflared.exe` en su PC (también puede simplemente abrir [iniciar_docker.bat](iniciar_docker.bat)):
 
 ```powershell
 docker pull yury1289/ecoclasifica:latest
 docker run -d --name ecoclasifica -p 8000:8000 --restart unless-stopped yury1289/ecoclasifica:latest
+docker logs -f ecoclasifica
 ```
 
-*(Si el puerto `8000` ya está ocupado en tu PC, usa un puerto alterno como `-p 8080:8000` y abre `http://localhost:8080/ui`.)*
+- La imagen ya incluye el binario `cloudflared` y abre automáticamente un **túnel HTTPS público (`https://*.trycloudflare.com/ui`)** visible en los logs (`docker logs -f ecoclasifica`), ideal para probar la cámara desde celular sin instalar nada adicional.
+- Si deseas ejecutarlo **solo en local / sin túnel** (por ejemplo sin conexión a internet), desactívalo con `-e ENABLE_TUNNEL=false`:
+  ```powershell
+  docker run -d --name ecoclasifica -p 8000:8000 -e ENABLE_TUNNEL=false yury1289/ecoclasifica:latest
+  ```
+- *(Si el puerto `8000` ya está ocupado en tu PC, usa un puerto alterno como `-p 8080:8000` y abre `http://localhost:8080/ui`.)*
 
 Comandos completos de monitoreo y ciclo de vida del contenedor (consulta también la guía detallada en [docs/GUIA_USO_DOCKER_CLI_PASO_A_PASO.md](docs/GUIA_USO_DOCKER_CLI_PASO_A_PASO.md)):
 

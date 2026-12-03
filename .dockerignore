@@ -34,6 +34,7 @@ data/
 docs/
 tests/
 training/
+cloudflared.exe
 
 # Copias sueltas de los pesos en la raíz (el modelo se toma de models/)
 /model.safetensors

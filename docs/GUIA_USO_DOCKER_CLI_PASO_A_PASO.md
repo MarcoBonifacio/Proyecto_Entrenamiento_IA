@@ -65,9 +65,14 @@ docker history yury1289/ecoclasifica:latest
 
 ## 4. Crear e iniciar el contenedor
 
-- **Arranque estándar en el puerto `8000`:**
+- **Arranque estándar en el puerto `8000` (incluye Túnel HTTPS Cloudflare integrado):**
   ```powershell
   docker run -d --name ecoclasifica -p 8000:8000 --restart unless-stopped yury1289/ecoclasifica:latest
+  docker logs -f ecoclasifica
+  ```
+- **Arranque solo local / offline (desactivando el túnel HTTPS):**
+  ```powershell
+  docker run -d --name ecoclasifica -p 8000:8000 -e ENABLE_TUNNEL=false --restart unless-stopped yury1289/ecoclasifica:latest
   ```
 - **Arranque en puerto alterno (`8080`, si el `8000` está ocupado):**
   ```powershell
@@ -75,9 +80,12 @@ docker history yury1289/ecoclasifica:latest
   ```
 
 Una vez activo, abre en tu navegador:
-- Interfaz web y cámara automática: `http://localhost:8000/ui` (o `8080/ui`)
+- Interfaz web local: `http://localhost:8000/ui` (o `8080/ui`)
+- Enlace público HTTPS automático (para cámara en celular o compartir al docente): el banner `Publico HTTPS : https://...trycloudflare.com/ui` que imprime `docker logs -f ecoclasifica`
 - Documentación interactiva Swagger: `http://localhost:8000/docs`
 - Endpoint de salud JSON: `http://localhost:8000/health`
+
+*(Si prefieres doble clic sin escribir comandos ni instalar Python/Node/`cloudflared.exe`, también puedes ejecutar `iniciar_docker.bat`.)*
 
 ### ¿Qué hace cada flag de `docker run`?
 | Flag / Argumento | Qué hace exactamente |

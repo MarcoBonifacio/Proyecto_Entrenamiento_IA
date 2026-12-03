@@ -10,6 +10,7 @@ services:
     environment:
       - ECOCLASIFICA_MODEL_PATH=/app/models/ecoclasifica-resnet50
       - ECOCLASIFICA_FRONTEND_DIST=/app/frontend/dist
+      - ENABLE_TUNNEL=${ENABLE_TUNNEL:-true}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
