@@ -88,10 +88,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Habilitar CORS para permitir consumo desde el Frontend (React, Vue, Gradio, etc.)
+# Habilitar CORS para permitir consumo desde el Frontend y túneles *.trycloudflare.com
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_origin_regex=r"^https://.*\.trycloudflare\.com$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
