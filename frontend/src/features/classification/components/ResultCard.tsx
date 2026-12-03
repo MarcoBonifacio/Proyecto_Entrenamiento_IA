@@ -26,7 +26,10 @@ export const ResultCard: React.FC<ResultCardProps> = ({
           <span>Sin conexión con el servidor de inferencia</span>
         </div>
         <p className="text-sm text-red-900/80">
-          Verifica que FastAPI esté activo en <code className="font-mono"></code>.
+          Verifica que FastAPI esté activo en{' '}
+          <code className="font-mono">
+            {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8000'}
+          </code>.
         </p>
       </div>
     );

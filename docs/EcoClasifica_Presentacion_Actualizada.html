@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="EcoClasifica 2.0 - Presentación técnica: React 19, FastAPI, ResNet-50, Docker, Gitflow y rúbrica de 20 puntos." />
+<title>EcoClasifica 3.0 · Presentación Actualizada (Sprint Review)</title>
+<style>
+  /* ============================================================
+     EcoClasifica · Deck de sustentación
+     Autocontenido: sin CDN, sin fuentes externas, sin imágenes.
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #04110c;
+    --bg2: #071a12;
+    --bg3: #0a2418;
+    --surface: rgba(9, 32, 22, .72);
+    --surface-2: rgba(255, 255, 255, .045);
+    --surface-3: rgba(255, 255, 255, .075);
+    --border: rgba(134, 239, 172, .14);
+    --border-strong: rgba(134, 239, 172, .28);
+    --text: #ecfff6;
+    --muted: #9bbfae;
+    --muted-2: #6f9483;
+    --accent: #34d399;
+    --accent-2: #a3e635;
+    --accent-3: #22d3ee;
+    --gold: #fcd34d;
+    --warn: #fbbf24;
+    --danger: #fb7185;
+    --violet: #a78bfa;
+    --blue: #60a5fa;
+    --shadow: 0 24px 70px rgba(0, 0, 0, .42);
+    --shadow-sm: 0 10px 28px rgba(0, 0, 0, .26);
+    --radius: 22px;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: dark;
+  }
+  html[data-theme="light"] {
+    --bg: #eef7f0;
+    --bg2: #f8fcf4;
+    --bg3: #ffffff;
+    --surface: rgba(255, 255, 255, .78);
+    --surface-2: rgba(10, 51, 35, .045);
+    --surface-3: rgba(10, 51, 35, .08);
+    --border: rgba(10, 51, 35, .13);
+    --border-strong: rgba(10, 51, 35, .26);
+    --text: #0a3323;
+    --muted: #476b5b;
+    --muted-2: #698779;
+    --accent: #0f7a54;
+    --accent-2: #4d7c0f;
+    --accent-3: #0e7490;
+    --gold: #b45309;
+    --warn: #b45309;
+    --danger: #be123c;
+    --violet: #6d28d9;
+    --blue: #1d4ed8;
+    --shadow: 0 24px 60px rgba(10, 51, 35, .12);
+    --shadow-sm: 0 10px 24px rgba(10, 51, 35, .08);
+    color-scheme: light;
+  }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(52, 211, 153, .14), transparent 34%),
+      radial-gradient(circle at 88% 12%, rgba(34, 211, 238, .10), transparent 30%),
+      radial-gradient(circle at 50% 100%, rgba(163, 230, 53, .08), transparent 38%),
+      linear-gradient(180deg, transparent, rgba(0, 0, 0, .16));
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .30;
+    background-image:
+      linear-gradient(rgba(134, 239, 172, .045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(134, 239, 172, .045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 72%);
+  }
+  html[data-theme="light"] body::after { opacity: .18; }
+  ::selection { background: rgba(52, 211, 153, .32); color: var(--text); }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  img, svg { max-width: 100%; }
+  .ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  .ico-sm { width: 15px; height: 15px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  /* ---------- Aurora / orbes ---------- */
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .aurora span {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: .20;
+    animation: floatOrb 20s ease-in-out infinite;
+  }
+  .aurora span:nth-child(1) { width: 36vw; height: 36vw; left: -10vw; top: -8vw; background: #34d399; }
+  .aurora span:nth-child(2) { width: 30vw; height: 30vw; right: -8vw; top: 10vh; background: #22d3ee; animation-delay: -6s; }
+  .aurora span:nth-child(3) { width: 28vw; height: 28vw; left: 36vw; bottom: -14vw; background: #a3e635; animation-delay: -12s; }
+  html[data-theme="light"] .aurora span { opacity: .12; }
+
+  /* ---------- Layout ---------- */
+  .app { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 60;
+    width: 286px; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, rgba(6, 24, 16, .94), rgba(4, 17, 12, .92));
+    border-right: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+  }
+  html[data-theme="light"] .sidebar { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(238, 247, 240, .94)); }
+  .sidebar-head { padding: 20px 16px 14px; border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #04110c;
+    box-shadow: 0 10px 26px rgba(52, 211, 153, .25);
+  }
+  .brand-mark .ico { width: 25px; height: 25px; stroke-width: 2.2; }
+  .brand-name { font-weight: 850; letter-spacing: -.03em; font-size: 17px; line-height: 1.05; }
+  .brand-sub { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .side-progress { display: flex; align-items: center; gap: 12px; margin-top: 15px; }
+  .ring {
+    --v: 0; --size: 56px; width: var(--size); height: var(--size); border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--v) * 1%), var(--surface-3) 0);
+    display: grid; place-items: center; position: relative; flex: 0 0 auto;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--bg2); border: 1px solid var(--border); }
+  .ring b { position: relative; z-index: 1; font-family: var(--mono); font-size: 12px; }
+  .side-progress-copy b { display: block; font-size: 12px; }
+  .side-progress-copy span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .side-nav { flex: 1; overflow-y: auto; padding: 12px 10px 16px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  .nav-group { margin-bottom: 13px; }
+  .nav-label { font-size: 9px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; color: var(--muted-2); padding: 0 10px 6px; }
+  .nav-item {
+    width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 9px; margin: 1px 0;
+    border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted);
+    text-align: left; font-size: 12px; font-weight: 600; transition: .2s ease;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { background: linear-gradient(90deg, rgba(52, 211, 153, .16), rgba(52, 211, 153, .04)); border-color: var(--border-strong); color: var(--text); }
+  .nav-num {
+    width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px;
+    background: var(--surface-3); border: 1px solid var(--border); font-family: var(--mono); font-size: 9px; flex: 0 0 auto;
+  }
+  .nav-item.active .nav-num { background: var(--accent); color: #04110c; border-color: transparent; }
+  .nav-item .nav-pts { margin-left: auto; font-size: 9px; color: var(--muted-2); font-family: var(--mono); }
+  .sidebar-foot { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 6px; align-items: center; }
+  .sidebar-foot .btn { flex: 1; }
+  .main { flex: 1; min-width: 0; margin-left: 286px; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ---------- Topbar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px; background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid var(--border); backdrop-filter: blur(18px);
+  }
+  html[data-theme="light"] .topbar { background: rgba(248, 252, 244, .82); }
+  .menu-btn { display: none; }
+  .topbar-title { flex: 1; min-width: 0; }
+  .topbar-kicker { font-size: 9px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .topbar-title h1 { margin: 1px 0 0; font-size: 14px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn {
+    width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); transition: .2s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+  .timer {
+    display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 8px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .timer b { color: var(--text); font-size: 11px; min-width: 37px; text-align: center; }
+  .timer .icon-btn { width: 22px; height: 22px; border: 0; background: transparent; border-radius: 6px; }
+  .topbar-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--surface-2); }
+  .topbar-progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .35s ease; box-shadow: 0 0 12px rgba(52, 211, 153, .5); }
+
+  /* ---------- Stage / slides ---------- */
+  .stage { flex: 1; padding: clamp(12px, 2vw, 30px); padding-bottom: 94px; }
+  .slide {
+    display: none; position: relative; max-width: 1240px; margin: 0 auto;
+    padding: clamp(18px, 2.6vw, 38px);
+    border: 1px solid var(--border); border-radius: 28px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(52, 211, 153, .10), transparent 30%),
+      linear-gradient(145deg, var(--surface), rgba(4, 17, 12, .55));
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  html[data-theme="light"] .slide { background: linear-gradient(145deg, rgba(255, 255, 255, .92), rgba(238, 247, 240, .80)); }
+  .slide::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), var(--accent-3), transparent);
+    opacity: .85;
+  }
+  .slide::after {
+    content: attr(data-num); position: absolute; right: 22px; bottom: -18px; z-index: 0;
+    font-family: var(--mono); font-size: clamp(90px, 14vw, 170px); font-weight: 800;
+    letter-spacing: -.08em; line-height: 1; color: var(--text); opacity: .035; pointer-events: none;
+  }
+  .slide.is-active { display: block; animation: slideIn .48s cubic-bezier(.2, .8, .2, 1) both; }
+  .slide > * { position: relative; z-index: 1; }
+  .slide-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .slide-head-main { min-width: 0; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 9.5px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  .slide h2.title { margin: 7px 0 5px; font-size: clamp(22px, 3vw, 36px); line-height: 1.05; letter-spacing: -.035em; }
+  .slide h2.title em { font-style: normal; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .slide .subtitle { margin: 0; max-width: 930px; color: var(--muted); font-size: clamp(12.5px, 1.15vw, 15px); line-height: 1.55; }
+  .slide-tag {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px;
+    border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-2);
+    font-size: 10px; font-weight: 750; color: var(--accent); white-space: nowrap;
+  }
+  .slide-tag .ico { width: 14px; height: 14px; }
+  .notes {
+    display: none; margin-top: 18px; padding: 12px 14px; border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0; background: rgba(52, 211, 153, .075);
+    font-size: 12px; line-height: 1.6; color: var(--muted);
+  }
+  body.notes-on .notes { display: block; }
+  .notes strong { color: var(--text); }
+
+  /* ---------- Utilidades ---------- */
+  .grid { display: grid; gap: 13px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 16px; }
+  .split-wide { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); gap: 16px; }
+  .split-narrow { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: 16px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 11px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .center { text-align: center; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11.5px; line-height: 1.5; }
+  .mono { font-family: var(--mono); }
+  .mt-0 { margin-top: 0; } .mt-1 { margin-top: 8px; } .mt-2 { margin-top: 14px; } .mt-3 { margin-top: 20px; }
+  .mb-0 { margin-bottom: 0; } .mb-1 { margin-bottom: 8px; } .mb-2 { margin-bottom: 14px; }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; transition: transform .22s ease, border-color .22s ease, background .22s ease;
+  }
+  .card:hover { border-color: var(--border-strong); transform: translateY(-2px); background: var(--surface-3); }
+  .card.soft { background: rgba(52, 211, 153, .055); }
+  .card.accent { border-color: var(--border-strong); background: linear-gradient(135deg, rgba(52, 211, 153, .13), rgba(163, 230, 53, .035)); }
+  .card.danger { border-color: rgba(251, 113, 133, .30); background: rgba(251, 113, 133, .07); }
+  .card h3 { margin: 0 0 5px; font-size: 13.5px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .card-icon {
+    width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px;
+    background: var(--surface-3); border: 1px solid var(--border); color: var(--accent); margin-bottom: 9px;
+  }
+  .card-icon .ico { width: 18px; height: 18px; }
+  .card-icon.blue { color: var(--blue); }
+  .card-icon.gold { color: var(--gold); }
+  .card-icon.violet { color: var(--violet); }
+  .card-icon.danger { color: var(--danger); }
+  .card-kicker { font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2); }
+
+  /* ---------- Chips / badges ---------- */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); font-size: 10.5px; font-weight: 650; color: var(--muted);
+  }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .chip.green { color: var(--accent); border-color: rgba(52, 211, 153, .28); background: rgba(52, 211, 153, .08); }
+  .chip.gold { color: var(--gold); border-color: rgba(252, 211, 77, .26); background: rgba(252, 211, 77, .07); }
+  .chip.blue { color: var(--blue); border-color: rgba(96, 165, 250, .26); background: rgba(96, 165, 250, .07); }
+  .chip.violet { color: var(--violet); border-color: rgba(167, 139, 250, .26); background: rgba(167, 139, 250, .07); }
+  .chip.danger { color: var(--danger); border-color: rgba(251, 113, 133, .26); background: rgba(251, 113, 133, .07); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 7px; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--surface-3); border: 1px solid var(--border); color: var(--muted); }
+  .badge.green { background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .28); color: var(--accent); }
+  .badge.gold { background: rgba(252, 211, 77, .10); border-color: rgba(252, 211, 77, .26); color: var(--gold); }
+  .badge.blue { background: rgba(96, 165, 250, .10); border-color: rgba(96, 165, 250, .26); color: var(--blue); }
+  .badge.danger { background: rgba(251, 113, 133, .10); border-color: rgba(251, 113, 133, .26); color: var(--danger); }
+
+  /* ---------- Botones ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 36px; padding: 8px 13px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 11.5px; font-weight: 700;
+    transition: .2s ease; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-3); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    border-color: transparent; color: #04110c;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 26px rgba(52, 211, 153, .22);
+  }
+  .btn-primary:hover { filter: brightness(1.06); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .btn-ghost { background: transparent; }
+  .btn-sm { min-height: 29px; padding: 5px 9px; font-size: 10px; border-radius: 8px; }
+  .btn .ico { width: 15px; height: 15px; }
+  .btn-block { width: 100%; }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 9px; border-radius: 7px; font-size: 10.5px; font-weight: 700; }
+  .seg button.active { background: var(--accent); color: #04110c; }
+
+  /* ---------- Listas ---------- */
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .list li { position: relative; padding-left: 17px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .list li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(52, 211, 153, .55); }
+  .list li strong { color: var(--text); }
+  .list.tight li { font-size: 11px; }
+  .list.check li::before { content: "✓"; display: grid; place-items: center; width: 14px; height: 14px; left: 0; top: .1em; border-radius: 50%; background: rgba(52, 211, 153, .14); color: var(--accent); font-size: 9px; font-weight: 900; box-shadow: none; }
+  .list.check li { padding-left: 21px; }
+
+  /* ---------- Métricas / barras ---------- */
+  .metric-value {
+    font-size: clamp(25px, 3vw, 40px); font-weight: 850; letter-spacing: -.055em; line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .metric-label { font-size: 9.5px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); }
+  .metric-note { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+  .bar { height: 8px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .slide.is-active .bar > span { animation: growBar 1.05s .18s cubic-bezier(.2, .8, .2, 1) both; }
+  .bar.thin { height: 6px; }
+  .bar.gold > span { background: linear-gradient(90deg, var(--gold), var(--accent-2)); }
+  .bar.blue > span { background: linear-gradient(90deg, var(--blue), var(--accent-3)); }
+  .ring.big { --size: 124px; }
+  .ring.big b { font-size: 22px; letter-spacing: -.04em; }
+  .ring.big small { display: block; font-size: 8px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+  .ring.gold { background: conic-gradient(var(--gold) calc(var(--v) * 1%), var(--surface-3) 0); }
+  .ring.blue { background: conic-gradient(var(--blue) calc(var(--v) * 1%), var(--surface-3) 0); }
+  .ring.violet { background: conic-gradient(var(--violet) calc(var(--v) * 1%), var(--surface-3) 0); }
+  .stat-line { display: flex; align-items: baseline; gap: 6px; }
+  .stat-line b { font-size: 22px; font-weight: 850; letter-spacing: -.04em; }
+  .stat-line span { font-size: 10px; color: var(--muted); }
+
+  /* ---------- Código / terminal ---------- */
+  .code { background: #03100a; border: 1px solid rgba(134, 239, 172, .16); border-radius: 12px; overflow: hidden; }
+  html[data-theme="light"] .code { background: #0a2017; border-color: rgba(10, 51, 35, .18); }
+  .code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-bottom: 1px solid rgba(134, 239, 172, .12); background: rgba(255, 255, 255, .035); color: #8db8a1; font-family: var(--mono); font-size: 9.5px; }
+  .code-head .dots { display: flex; gap: 4px; }
+  .code-head .dots i { width: 7px; height: 7px; border-radius: 50%; background: #fb7185; display: block; }
+  .code-head .dots i:nth-child(2) { background: #fcd34d; }
+  .code-head .dots i:nth-child(3) { background: #34d399; }
+  .code pre { margin: 0; padding: 11px 12px; overflow: auto; font-family: var(--mono); font-size: 10.5px; line-height: 1.7; color: #c9f7df; tab-size: 2; }
+  .code pre .k { color: #7dd3fc; } .code pre .s { color: #bef264; } .code pre .c { color: #6f9483; } .code pre .n { color: #fcd34d; } .code pre .o { color: #f0abfc; }
+  .kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3); font-family: var(--mono); font-size: 9.5px; color: var(--text); white-space: nowrap; }
+  .copy { border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); border-radius: 7px; padding: 3px 7px; font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .copy:hover { color: var(--text); border-color: var(--border-strong); }
+  .copy.copied { color: var(--accent); border-color: rgba(52, 211, 153, .4); }
+
+  .term { background: #020c07; border: 1px solid rgba(134, 239, 172, .18); border-radius: 13px; overflow: hidden; }
+  .term-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-bottom: 1px solid rgba(134, 239, 172, .12); background: rgba(255, 255, 255, .035); font-family: var(--mono); font-size: 9.5px; color: #8db8a1; }
+  .term-body { padding: 11px 12px; font-family: var(--mono); font-size: 10.5px; line-height: 1.85; color: #a7f3d0; max-height: 310px; overflow: auto; }
+  .term-line { display: flex; align-items: flex-start; gap: 7px; }
+  .term-line .p { color: var(--accent-2); flex: 0 0 auto; }
+  .term-line .cmd { color: #eafff4; word-break: break-word; }
+  .term-line .ok { color: #6ee7b7; }
+  .term-line .dim { color: #5f8574; }
+  .cursor { display: inline-block; width: 7px; height: 12px; background: var(--accent); animation: blink 1s steps(2) infinite; vertical-align: -2px; }
+
+  /* ---------- Endpoints ---------- */
+  .method { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; padding: 2px 5px; border-radius: 5px; font-family: var(--mono); font-size: 8.5px; font-weight: 850; letter-spacing: .04em; }
+  .method.get { background: rgba(52, 211, 153, .14); color: var(--accent); border: 1px solid rgba(52, 211, 153, .26); }
+  .method.post { background: rgba(96, 165, 250, .14); color: var(--blue); border: 1px solid rgba(96, 165, 250, .26); }
+  .ep-list { display: flex; flex-direction: column; gap: 5px; }
+  .ep-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); text-align: left; font-size: 10.5px; transition: .18s; }
+  .ep-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .ep-btn.active { color: var(--text); border-color: var(--border-strong); background: linear-gradient(90deg, rgba(52, 211, 153, .14), transparent); }
+  .ep-path { font-family: var(--mono); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ep-detail { min-height: 260px; }
+  .status { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 9px; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); }
+  .status.ok { color: var(--accent); border-color: rgba(52, 211, 153, .3); background: rgba(52, 211, 153, .06); }
+  .status.bad { color: var(--danger); border-color: rgba(251, 113, 133, .3); background: rgba(251, 113, 133, .06); }
+
+  /* ---------- Formularios simulados ---------- */
+  .sim-list { display: flex; flex-direction: column; gap: 6px; }
+  .sim-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 10.5px; font-weight: 650; text-align: left; transition: .18s; }
+  .sim-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .sim-btn.active { color: var(--text); border-color: rgba(251, 113, 133, .38); background: rgba(251, 113, 133, .08); }
+  .sim-btn .num { width: 19px; height: 19px; border-radius: 6px; display: grid; place-items: center; background: var(--surface-3); border: 1px solid var(--border); font-family: var(--mono); font-size: 8.5px; color: var(--muted); flex: 0 0 auto; }
+  .sim-btn.active .num { background: var(--danger); color: #fff; border-color: transparent; }
+
+  /* ---------- Exploradores (ramas / carpetas) ---------- */
+  .ex-list { display: flex; flex-direction: column; gap: 5px; }
+  .ex-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); text-align: left; font-size: 10.5px; font-weight: 650; transition: .18s; }
+  .ex-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .ex-btn.active { color: var(--text); border-color: var(--border-strong); background: linear-gradient(90deg, rgba(52, 211, 153, .14), transparent); }
+  .ex-btn small { font-family: var(--mono); font-size: 8.5px; color: var(--muted-2); }
+  .ex-detail { min-height: 240px; }
+  .branch-flow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 9.5px; color: var(--muted-2); }
+  .branch-flow .bf { padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); font-size: 9px; color: var(--muted); }
+  .branch-flow .arr { color: var(--accent); }
+
+  /* ---------- Stack / versiones ---------- */
+  .stack-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .stack-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); font-size: 10.5px; transition: .18s; }
+  .stack-item:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .stack-item .name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stack-item .ver { font-family: var(--mono); font-size: 8.5px; color: var(--accent); background: rgba(52, 211, 153, .08); border: 1px solid rgba(52, 211, 153, .2); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+  .stack-item.hidden { display: none; }
+
+  /* ---------- Mock UI ---------- */
+  .mock { position: relative; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .5); padding: 13px; overflow: hidden; background: linear-gradient(135deg, rgba(247, 244, 213, .92), rgba(222, 235, 208, .84)); color: #0a3323; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 18px 40px rgba(0, 0, 0, .2); }
+  .mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 10% 10%, rgba(131, 153, 88, .28), transparent 35%), radial-gradient(circle at 90% 90%, rgba(10, 51, 35, .14), transparent 40%); pointer-events: none; }
+  .mock-head { position: relative; display: flex; align-items: center; gap: 8px; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid rgba(10, 51, 35, .16); }
+  .mock-logo { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #0a3323; color: #f7f4d5; }
+  .mock-logo .ico { width: 16px; height: 16px; }
+  .mock-title { font-weight: 850; font-size: 13px; letter-spacing: -.02em; line-height: 1; }
+  .mock-sub { font-size: 8px; color: rgba(10, 51, 35, .66); margin-top: 2px; }
+  .mock-grid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mock-drop { position: relative; border: 1.5px dashed rgba(10, 51, 35, .28); border-radius: 13px; padding: 10px; display: flex; flex-direction: column; gap: 8px; justify-content: space-between; overflow: hidden; background: rgba(255, 255, 255, .28); min-height: 188px; }
+  .mock-drop-title { font-size: 10px; font-weight: 800; }
+  .mock-samples { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mock-chip { border: 1px solid rgba(10, 51, 35, .20); background: rgba(255, 255, 255, .55); color: #0a3323; border-radius: 999px; padding: 3px 7px; font-size: 8.5px; font-weight: 700; transition: .15s; }
+  .mock-chip:hover, .mock-chip.active { background: #0a3323; color: #f7f4d5; border-color: #0a3323; }
+  .mock-placeholder { display: grid; place-items: center; gap: 5px; color: rgba(10, 51, 35, .62); text-align: center; font-size: 8.5px; padding: 8px 0; }
+  .mock-placeholder .ico { width: 26px; height: 26px; opacity: .55; }
+  .mock-scan { position: absolute; left: 0; right: 0; top: 12%; height: 2px; opacity: 0; background: linear-gradient(90deg, transparent, #d9f99d, transparent); box-shadow: 0 0 16px 3px rgba(131, 153, 88, .9); }
+  .mock-scan.on { opacity: 1; animation: scanBeam 1.05s linear infinite; }
+  .mock-result { border-radius: 13px; border: 1px solid rgba(10, 51, 35, .16); background: rgba(255, 255, 255, .45); padding: 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 188px; }
+  .mock-result-kicker { font-size: 7.5px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; color: #5a7350; }
+  .mock-cat { font-size: 16px; font-weight: 850; letter-spacing: -.03em; line-height: 1; }
+  .mock-conf { font-size: 8.5px; color: rgba(10, 51, 35, .72); }
+  .mock-bars { display: flex; flex-direction: column; gap: 3px; }
+  .mock-bar-row { display: flex; align-items: center; gap: 4px; font-size: 7.5px; color: rgba(10, 51, 35, .82); }
+  .mock-bar-row span:first-child { width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mock-bar { flex: 1; height: 4px; border-radius: 99px; background: rgba(10, 51, 35, .12); overflow: hidden; }
+  .mock-bar i { display: block; height: 100%; border-radius: 99px; background: #839958; }
+  .mock-rec { font-size: 8px; line-height: 1.35; color: rgba(10, 51, 35, .82); }
+  .mock-empty { color: rgba(10, 51, 35, .48); font-size: 9px; text-align: center; margin: auto 0; }
+
+  /* ---------- Rúbrica ---------- */
+  .rubric-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; align-items: start; }
+  details.rubric { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; transition: .2s; }
+  details.rubric[open] { border-color: var(--border-strong); background: var(--surface-3); }
+  details.rubric summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 9px; padding: 9px 10px; }
+  details.rubric summary::-webkit-details-marker { display: none; }
+  details.rubric summary .rp { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--accent); border: 1px solid rgba(52, 211, 153, .26); background: rgba(52, 211, 153, .08); border-radius: 6px; padding: 2px 5px; white-space: nowrap; }
+  details.rubric summary .chev { transition: transform .2s; color: var(--muted-2); }
+  details.rubric[open] summary .chev { transform: rotate(180deg); }
+  .rubric-body { padding: 0 10px 10px; border-top: 1px solid var(--border); margin-top: 0; padding-top: 9px; }
+  .rubric-body p { margin: 0 0 7px; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+  .rubric-body .row { gap: 5px; }
+  .score-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .score-row:last-child { border-bottom: 0; }
+  .score-row .sr-name { flex: 1; font-size: 10.5px; font-weight: 650; }
+  .score-row .sr-pts { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+  .score-row .sr-check { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: rgba(52, 211, 153, .14); color: var(--accent); font-size: 9px; font-weight: 900; }
+
+  /* ---------- Miembros / timeline ---------- */
+  .member { position: relative; overflow: hidden; }
+  .member::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mc, var(--accent)); }
+  .avatar { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--mc, var(--accent)), rgba(255, 255, 255, .18)); color: #04110c; font-weight: 900; font-size: 12px; letter-spacing: -.02em; }
+  .member-name { font-size: 12px; font-weight: 800; letter-spacing: -.01em; }
+  .member-role { font-size: 9px; color: var(--muted); margin-top: 1px; }
+  .timeline { position: relative; padding-left: 18px; }
+  .timeline::before { content: ""; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 2px; background: linear-gradient(var(--accent), var(--accent-3)); opacity: .5; }
+  .tl-item { position: relative; padding: 0 0 14px 13px; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-item::before { content: ""; position: absolute; left: -17px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--bg2), 0 0 14px var(--accent); }
+  .tl-time { font-family: var(--mono); font-size: 8.5px; color: var(--accent); letter-spacing: .05em; }
+  .tl-title { font-size: 11.5px; font-weight: 750; margin-top: 1px; }
+  .tl-desc { font-size: 10px; color: var(--muted); line-height: 1.45; margin-top: 1px; }
+
+  /* ---------- Callouts ---------- */
+  .callout { display: flex; gap: 10px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border-strong); background: rgba(52, 211, 153, .07); font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .callout .ico { color: var(--accent); margin-top: 1px; }
+  .callout strong { color: var(--text); }
+  .callout.gold { border-color: rgba(252, 211, 77, .25); background: rgba(252, 211, 77, .06); }
+  .callout.gold .ico { color: var(--gold); }
+  .callout.danger { border-color: rgba(251, 113, 133, .25); background: rgba(251, 113, 133, .06); }
+  .callout.danger .ico { color: var(--danger); }
+
+  /* ---------- Portada ---------- */
+  .cover { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 26px; align-items: center; min-height: 460px; }
+  .cover-title { margin: 8px 0 3px; font-size: clamp(44px, 7.6vw, 92px); line-height: .90; letter-spacing: -.07em; font-weight: 900; }
+  .cover-title span { background: linear-gradient(135deg, var(--accent), var(--accent-2) 55%, var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cover-sub { margin: 12px 0 0; max-width: 650px; color: var(--muted); font-size: clamp(13px, 1.35vw, 16px); line-height: 1.55; }
+  .cover-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+  .cover-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 20px; max-width: 600px; }
+  .cover-stats > div { padding: 9px 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); }
+  .cover-stats b { display: block; font-size: 18px; font-weight: 850; letter-spacing: -.04em; color: var(--accent); line-height: 1; }
+  .cover-stats span { display: block; font-size: 8.5px; color: var(--muted); margin-top: 3px; }
+  .cover-team { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; padding-top: 13px; border-top: 1px solid var(--border); font-size: 9.5px; color: var(--muted-2); }
+  .cover-team b { color: var(--muted); }
+  .orbit { position: relative; width: min(370px, 74vw); aspect-ratio: 1; margin: 0 auto; filter: drop-shadow(0 0 34px rgba(52, 211, 153, .14)); }
+  .orbit-ring { position: absolute; border: 1px dashed var(--border-strong); border-radius: 50%; inset: 6%; animation: spin 26s linear infinite; }
+  .orbit-ring.r2 { inset: 19%; animation-direction: reverse; animation-duration: 18s; border-style: solid; opacity: .55; }
+  .orbit-ring.r3 { inset: 33%; animation-duration: 13s; opacity: .4; }
+  .orbit-core { position: absolute; inset: 36%; border-radius: 50%; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 35% 30%, rgba(52, 211, 153, .5), rgba(10, 51, 35, .92)); border: 1px solid var(--border-strong); box-shadow: 0 0 50px rgba(52, 211, 153, .25), inset 0 0 30px rgba(52, 211, 153, .18); }
+  .orbit-core b { display: block; font-size: 12px; letter-spacing: -.02em; }
+  .orbit-core span { display: block; font-size: 7px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin-top: 2px; }
+  .node { position: absolute; display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border-strong); font-size: 9px; font-weight: 750; backdrop-filter: blur(8px); box-shadow: var(--shadow-sm); white-space: nowrap; }
+  .node .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .node.n1 { top: 1%; left: 50%; transform: translateX(-50%); }
+  .node.n2 { top: 50%; right: -2%; transform: translateY(-50%); }
+  .node.n3 { bottom: 1%; left: 50%; transform: translateX(-50%); }
+  .node.n4 { top: 50%; left: -4%; transform: translateY(-50%); }
+  .orbit-hint { position: absolute; inset: auto 0 -7%; text-align: center; font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2); }
+
+  /* ---------- Varios ---------- */
+  .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .kpi { padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); text-align: center; }
+  .kpi b { display: block; font-size: 23px; font-weight: 850; letter-spacing: -.05em; color: var(--accent); line-height: 1; }
+  .kpi span { display: block; font-size: 9px; color: var(--muted); margin-top: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 9px; color: var(--muted); }
+  .legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+  .tree { font-family: var(--mono); font-size: 10px; line-height: 1.7; color: var(--muted); white-space: pre-wrap; }
+  .tree b { color: var(--accent); }
+  .tree em { color: var(--muted-2); font-style: normal; }
+  .flow-h { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .flow-h .step { padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); font-size: 9.5px; font-weight: 650; }
+  .flow-h .arr { color: var(--accent); font-size: 12px; }
+  .qa { display: flex; flex-direction: column; gap: 6px; }
+  .qa details { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+  .qa summary { cursor: pointer; list-style: none; padding: 8px 10px; font-size: 10.5px; font-weight: 700; display: flex; gap: 7px; align-items: flex-start; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::before { content: "?"; color: var(--accent); font-size: 9px; margin-top: 1px; }
+  .qa .qa-a { padding: 0 10px 9px 25px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .qa details[open] { border-color: var(--border-strong); }
+
+  /* ---------- Bottom bar ---------- */
+  .bottombar { position: fixed; left: 286px; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 18px; background: color-mix(in srgb, var(--bg) 82%, transparent); border-top: 1px solid var(--border); backdrop-filter: blur(16px); }
+  html[data-theme="light"] .bottombar { background: rgba(248, 252, 244, .86); }
+  .bottom-hint { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 9px; color: var(--muted-2); }
+  .bottom-nav { display: flex; align-items: center; gap: 5px; }
+  .slide-count { font-family: var(--mono); font-size: 10px; color: var(--muted); padding: 0 7px; }
+  .slide-count b { color: var(--text); }
+
+  /* ---------- Modales ---------- */
+  .modal { position: fixed; inset: 0; z-index: 200; display: none; place-items: center; padding: 18px; background: rgba(2, 12, 8, .72); backdrop-filter: blur(12px); }
+  .modal.open { display: grid; animation: fadeIn .18s ease both; }
+  .modal-card { width: min(920px, 100%); max-height: 86vh; overflow: auto; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--bg2); box-shadow: var(--shadow); padding: 18px; }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+  .modal-head h3 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+  .modal-head p { margin: 3px 0 0; font-size: 10.5px; color: var(--muted); }
+  .overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .overview-item { display: flex; gap: 8px; align-items: flex-start; text-align: left; padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); transition: .18s; }
+  .overview-item:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+  .overview-item .num { font-family: var(--mono); font-size: 9px; color: var(--accent); width: 20px; flex: 0 0 auto; }
+  .overview-item .t { font-size: 10px; font-weight: 650; line-height: 1.35; }
+  .search-box { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 11px; background: var(--surface-2); margin-bottom: 10px; }
+  .search-box input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 12px; }
+  .search-box .ico { color: var(--muted); }
+  .cmd-list { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow: auto; }
+  .cmd-item { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); text-align: left; font-size: 11px; }
+  .cmd-item:hover, .cmd-item.sel { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .cmd-item .n { font-family: var(--mono); font-size: 9px; color: var(--accent); width: 20px; }
+  .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shortcut { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 10px; color: var(--muted); }
+  .shortcut b { color: var(--text); font-weight: 650; }
+
+  /* ---------- Confetti ---------- */
+  .confetti-layer { position: fixed; inset: 0; z-index: 300; pointer-events: none; overflow: hidden; }
+  .confetti { position: absolute; top: -12vh; width: 8px; height: 13px; border-radius: 2px; animation: fall linear forwards; }
+
+  .card.active { border-color: var(--border-strong); background: linear-gradient(135deg, rgba(52, 211, 153, .16), rgba(163, 230, 53, .04)); box-shadow: 0 0 0 1px rgba(52, 211, 153, .10), 0 12px 30px rgba(0, 0, 0, .16); }
+  .icon-btn.active { color: var(--accent); border-color: var(--border-strong); background: rgba(52, 211, 153, .12); }
+  .mock-drop.is-scanning { border-color: rgba(10, 51, 35, .55); }
+
+  /* ---------- Animaciones ---------- */
+  @keyframes slideIn { from { transform: translateY(14px) scale(.995); } to { transform: translateY(0) scale(1); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { transform: translateY(10px); } to { transform: translateY(0); } }
+  .slide.is-active .reveal { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--d, 0) * 65ms); }
+  @keyframes growBar { from { width: 0; } to { width: var(--w, 0%); } }
+  @keyframes floatOrb { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(3vw, 3vh, 0) scale(1.08); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes scanBeam { 0% { top: 9%; } 50% { top: 88%; } 100% { top: 9%; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes fall { to { transform: translateY(118vh) rotate(760deg); opacity: .15; } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1120px) {
+    .sidebar { transform: translateX(-102%); box-shadow: var(--shadow); }
+    body.sidebar-open .sidebar { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .bottombar { left: 0; }
+    .menu-btn { display: grid; }
+    .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .split, .split-wide, .split-narrow { grid-template-columns: 1fr; }
+    .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cover { grid-template-columns: 1fr; min-height: auto; }
+    .cover-visual { order: -1; max-width: 330px; margin: 0 auto; }
+    .orbit { width: min(300px, 72vw); }
+    .rubric-list { grid-template-columns: 1fr; }
+    .stack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .topbar { padding: 7px 10px; }
+    .topbar-actions .hide-sm { display: none; }
+    .timer { display: none; }
+    .stage { padding: 9px 9px 88px; }
+    .slide { border-radius: 20px; padding: 15px; }
+    .slide-head { flex-direction: column; gap: 8px; }
+    .slide-tag { align-self: flex-start; }
+    .g2, .g3, .g4, .g5 { grid-template-columns: 1fr; }
+    .cover-stats { grid-template-columns: repeat(2, 1fr); }
+    .cover-team { font-size: 8.5px; }
+    .cover-copy { min-width: 0; }
+    .cover-sub { max-width: 100%; font-size: 13px; }
+    .kicker { display: flex; flex-wrap: wrap; line-height: 1.4; max-width: 100%; }
+    .cover-title { font-size: clamp(38px, 15vw, 58px); }
+    .cover-visual { max-width: 300px; }
+    .orbit { width: min(260px, 70vw); }
+    .node { font-size: 8px; padding: 4px 6px; }
+    .node.n2 { right: 0; }
+    .node.n4 { left: 0; }
+    .bottombar { padding: 6px 9px; }
+    .bottom-hint { display: none; }
+    .mock-grid { grid-template-columns: 1fr; }
+    .stack-grid { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .shortcuts { grid-template-columns: 1fr; }
+    .cover-title { font-size: clamp(40px, 14vw, 64px); }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
+
+  /* ---------- Impresión ---------- */
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff !important; color: #0a3323 !important; }
+    body::before, body::after, .aurora, .sidebar, .topbar, .bottombar, .modal, .confetti-layer { display: none !important; }
+    .main { margin: 0 !important; }
+    .stage { padding: 0 !important; }
+    .slide { display: block !important; page-break-after: always; break-after: page; box-shadow: none !important; border: 1px solid #cfe3d5 !important; background: #fff !important; color: #0a3323 !important; margin: 0 0 8mm; max-width: none; }
+    .slide::after { display: none; }
+    .slide .subtitle, .slide .muted, .slide .card p, .slide .list li { color: #476b5b !important; }
+    .notes { display: none !important; }
+  }
+</style>
+
+<style>
+  details.qa { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; transition: border-color .18s; }
+  details.qa[open] { border-color: var(--border-strong); background: var(--surface); }
+  details.qa summary { cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  details.qa summary::-webkit-details-marker { display: none; }
+  details.qa p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  .say-box { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
+  .say-box b { color: var(--accent); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M8 6h5a3 3 0 0 1 3 3v7"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7h.01M7 16h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h5a4 4 0 0 1 4 4v5"/><path d="m15 12 3 3 3-3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
+</svg>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación de diapositivas">
+    <div class="sidebar-head">
+      <div class="brand">
+        <div class="brand-mark"><svg class="ico"><use href="#i-leaf"/></svg></div>
+        <div>
+          <div class="brand-name">EcoClasifica <span style="font-size:10px;color:var(--accent)">3.0</span></div>
+          <div class="brand-sub">Presentación Actualizada 3.0</div>
+        </div>
+      </div>
+      <div class="side-progress">
+        <div class="ring" id="sideRing" style="--v:5"><b id="sideRingText">1/22</b></div>
+        <div class="side-progress-copy">
+          <b>Avance del deck</b>
+          <span>22 diapositivas · Sprint Review</span>
+        </div>
+      </div>
+    </div>
+    <nav class="side-nav" id="sideNav">
+
+      <div class="nav-group">
+        <div class="nav-label">01 · Apertura y SCRUM</div>
+        <button class="nav-item active" data-nav="1"><span class="nav-num">01</span><span>Portada actualizada</span></button>
+        <button class="nav-item" data-nav="2"><span class="nav-num">02</span><span>Ruta del Sprint Review</span></button>
+        <button class="nav-item" data-nav="3"><span class="nav-num">03</span><span>Problema y sostenibilidad</span></button>
+        <button class="nav-item" data-nav="4"><span class="nav-num">04</span><span>SCRUM: 4 Sprints y 68 SP</span></button>
+        <button class="nav-item" data-nav="5"><span class="nav-num">05</span><span>PBIs, Wireframes y DoD</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">02 · Competencias y Arquitectura</div>
+        <button class="nav-item" data-nav="6"><span class="nav-num">06</span><span>Rúbrica y 3 Competencias</span><span class="nav-pts">20 pts</span></button>
+        <button class="nav-item" data-nav="7"><span class="nav-num">07</span><span>Arquitectura full-stack</span></button>
+        <button class="nav-item" data-nav="8"><span class="nav-num">08</span><span>Stack y comparativas</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">03 · Frontend y Backend</div>
+        <button class="nav-item" data-nav="9"><span class="nav-num">09</span><span>Frontend + Cámara móvil</span><span class="nav-pts">3 pts</span></button>
+        <button class="nav-item" data-nav="10"><span class="nav-num">10</span><span>API FastAPI + lifespan</span><span class="nav-pts">4 pts</span></button>
+        <button class="nav-item" data-nav="11"><span class="nav-num">11</span><span>6 Validaciones y errores</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">04 · IA, Drive y Experimentos</div>
+        <button class="nav-item" data-nav="12"><span class="nav-num">12</span><span>ResNet-50 y 6 clases</span><span class="nav-pts">4 pts</span></button>
+        <button class="nav-item" data-nav="13"><span class="nav-num">13</span><span>Drive y 5 Experimentos</span></button>
+        <button class="nav-item" data-nav="14"><span class="nav-num">14</span><span>Inferencia + TTA 3 vistas</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">05 · Docker por CLI</div>
+        <button class="nav-item" data-nav="15"><span class="nav-num">15</span><span>Dockerfile CPU + Healthcheck</span><span class="nav-pts">3 pts</span></button>
+        <button class="nav-item" data-nav="16"><span class="nav-num">16</span><span>Compose y Docker Hub</span><span class="nav-pts">3 pts</span></button>
+        <button class="nav-item" data-nav="17"><span class="nav-num">17</span><span>Demo en vivo por CLI</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">06 · Calidad, Mejoras y Cierre</div>
+        <button class="nav-item" data-nav="18"><span class="nav-num">18</span><span>Las 9 ramas Git</span><span class="nav-pts">1 pt</span></button>
+        <button class="nav-item" data-nav="19"><span class="nav-num">19</span><span>CI/CD: TDD + ATDD + FE</span></button>
+        <button class="nav-item" data-nav="20"><span class="nav-num">20</span><span>Observaciones → Mejoras</span></button>
+        <button class="nav-item" data-nav="21"><span class="nav-num">21</span><span>Centro documental docs/</span></button>
+        <button class="nav-item" data-nav="22"><span class="nav-num">22</span><span>Cierre y scorecard</span><span class="nav-pts">2 pts</span></button>
+      </div>
+
+    </nav>
+    <div class="sidebar-foot">
+      <button class="btn btn-sm" id="themeBtn" title="Cambiar tema (L)"><svg class="ico ico-sm"><use href="#i-moon"/></svg><span>Tema</span></button>
+      <button class="btn btn-sm" id="helpBtn" title="Atajos (?)"><svg class="ico ico-sm"><use href="#i-note"/></svg><span>Ayuda</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <div class="topbar-title">
+        <div class="topbar-kicker" id="topbarKicker">Inicio</div>
+        <h1 id="topbarTitle">Portada</h1>
+      </div>
+      <div class="topbar-actions">
+        <div class="timer" title="Cronómetro de exposición (T)">
+          <svg class="ico ico-sm"><use href="#i-clock"/></svg>
+          <b id="timerDisplay">00:00</b>
+          <button class="icon-btn" id="timerToggle" aria-label="Iniciar o pausar cronómetro"><svg class="ico ico-sm"><use href="#i-play"/></svg></button>
+          <button class="icon-btn" id="timerReset" aria-label="Reiniciar cronómetro"><svg class="ico ico-sm"><use href="#i-reset"/></svg></button>
+        </div>
+        <button class="icon-btn hide-sm" id="searchBtn" title="Buscar diapositiva (Ctrl+K)"><svg class="ico"><use href="#i-search"/></svg></button>
+        <button class="icon-btn hide-sm" id="overviewBtn" title="Vista general (O)"><svg class="ico"><use href="#i-grid"/></svg></button>
+        <button class="icon-btn" id="fullBtn" title="Pantalla completa (F)"><svg class="ico"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="topbar-progress"><span id="topbarProgress"></span></div>
+    </header>
+
+    <div class="stage" id="stage">
+
+      <!-- SLIDE 01 -->
+      <section class="slide is-active" data-slide="1" data-num="01" data-title="Portada actualizada" data-group="Apertura y SCRUM">
+        <div class="cover">
+          <div class="cover-copy">
+            <div class="kicker reveal" style="--d:0">Universidad Continental · Construcción de Software · Sprint Review Final</div>
+            <h1 class="cover-title reveal" style="--d:1">Eco<span>Clasifica</span></h1>
+            <p class="cover-sub reveal" style="--d:2">Sistema inteligente de clasificación de residuos sólidos con Microsoft ResNet-50 (vinculado desde Google Drive), TTA de 3 vistas, cámara móvil guiada en React 19, FastAPI con precarga lifespan y Docker CPU-only portable por terminal.</p>
+            <div class="cover-badges reveal" style="--d:3">
+              <span class="chip green"><span class="dot"></span>Product Increment Final</span>
+              <span class="chip gold">SCRUM · 4 Sprints · 68 SP</span>
+              <span class="chip blue">React 19 · FastAPI · ResNet-50</span>
+              <span class="chip">Equipo DEV · 5 integrantes</span>
+            </div>
+            <div class="hero-actions reveal" style="--d:4">
+              <button class="btn btn-primary" data-go="2">Iniciar recorrido <svg class="ico"><use href="#i-right"/></svg></button>
+              <button class="btn" data-go="4">Ver SCRUM <svg class="ico"><use href="#i-users"/></svg></button>
+              <a class="btn btn-ghost" href="./Guia_Docker_CLI_Exposicion.html" target="_blank" rel="noopener">Guía Docker CLI <svg class="ico"><use href="#i-term"/></svg></a>
+            </div>
+            <div class="cover-stats reveal" style="--d:5">
+              <div><b>53 + 5</b><span>tests TDD/ATDD/FE</span></div>
+              <div><b>94.3 MB</b><span>checkpoint Drive</span></div>
+              <div><b>9</b><span>ramas Git</span></div>
+              <div><b>20/20</b><span>rúbrica</span></div>
+            </div>
+          </div>
+          <div class="cover-visual reveal" style="--d:2">
+            <div class="orbit" aria-hidden="true">
+              <div class="orbit-ring"></div><div class="orbit-ring r2"></div><div class="orbit-ring r3"></div>
+              <div class="orbit-core"><div><b>ResNet-50</b><span>TTA + Drive</span></div></div>
+              <div class="node n1"><span class="dot"></span>React 19 + Cámara</div>
+              <div class="node n2"><span class="dot"></span>FastAPI + lifespan</div>
+              <div class="node n3"><span class="dot"></span>Docker CPU CLI</div>
+              <div class="node n4"><span class="dot"></span>SCRUM + ATDD</div>
+              <div class="orbit-hint">1 Contenedor · Puerto 8000:8000</div>
+            </div>
+          </div>
+        </div>
+        <div class="cover-team reveal" style="--d:6">
+          <b>Equipo DEV:</b>
+          <span>Marco Antonio Bonifacio Ruiz (PO · ML)</span><span>·</span>
+          <span>Bryan Alexander Cahuana Mendoza (SM · DevOps)</span><span>·</span>
+          <span>Yury Yohan Llanos Luna (Backend · Docker)</span><span>·</span>
+          <span>Benjamin Salazar Arenas (Frontend)</span><span>·</span>
+          <span>Jerson Alejandro Baca Medina (Fullstack · QA)</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 02 -->
+      <section class="slide" data-slide="2" data-num="02" data-title="Ruta del Sprint Review" data-group="Apertura y SCRUM">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Mapa del recorrido (22 diapositivas)</div>
+            <h2 class="title">De la gestión <em>SCRUM</em> al despliegue <em>Docker CLI</em></h2>
+            <p class="subtitle">Cada bloque enlaza directamente a la evidencia real del repositorio y de la carpeta <span class="mono">docs/</span>.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-flow"/></svg>Sprint Review</div>
+        </div>
+        <div class="grid g3">
+          <button class="card reveal" style="--d:0;text-align:left" data-go="4"><div class="card-icon"><svg class="ico"><use href="#i-users"/></svg></div><div class="card-kicker">Slides 4–5</div><h3>SCRUM, PBIs y Wireframes</h3><p>Roles, 4 Sprints, 68 SP, Burndown, ceremonias, DoR/DoD y 3 wireframes SVG.</p></button>
+          <button class="card reveal" style="--d:1;text-align:left" data-go="6"><div class="card-icon gold"><svg class="ico"><use href="#i-chart"/></svg></div><div class="card-kicker">Slides 6–8</div><h3>Competencias y Comparativas</h3><p>Experimentación, Gestión, Herramientas modernas y matrices vs alternativas.</p></button>
+          <button class="card reveal" style="--d:2;text-align:left" data-go="9"><div class="card-icon blue"><svg class="ico"><use href="#i-cam"/></svg></div><div class="card-kicker">Slides 9–11</div><h3>Cámara Móvil y FastAPI</h3><p>UI React 19 con recorte guiado, precarga lifespan y 6 validaciones.</p></button>
+          <button class="card reveal" style="--d:3;text-align:left" data-go="12"><div class="card-icon violet"><svg class="ico"><use href="#i-cpu"/></svg></div><div class="card-kicker">Slides 12–14</div><h3>IA Drive, 5 Experim. y TTA</h3><p>Modelo oficial Drive, análisis de training_args.bin, logits y TTA 3 vistas.</p></button>
+          <button class="card reveal" style="--d:4;text-align:left" data-go="15"><div class="card-icon"><svg class="ico"><use href="#i-term"/></svg></div><div class="card-kicker">Slides 15–17</div><h3>Docker CPU-Only por CLI</h3><p>requirements-docker.txt, HEALTHCHECK nativo, Compose y demo 100% terminal.</p></button>
+          <button class="card reveal" style="--d:5;text-align:left" data-go="18"><div class="card-icon gold"><svg class="ico"><use href="#i-git"/></svg></div><div class="card-kicker">Slides 18–22</div><h3>9 Ramas, ATDD, Mejoras</h3><p>53 tests Python + 5 FE, matriz de observaciones del docente y centro docs/.</p></button>
+        </div>
+      </section>
+
+      <!-- SLIDE 03 -->
+      <section class="slide" data-slide="3" data-num="03" data-title="Problema y sostenibilidad" data-group="Apertura y SCRUM">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Contexto y sostenibilidad (Competencia b)</div>
+            <h2 class="title">El problema y los <em>3 ejes de sostenibilidad</em></h2>
+            <p class="subtitle">EcoClasifica resuelve la contaminación cruzada en origen con un diseño ambiental, energética y económicamente sostenible.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-leaf"/></svg>ODS 12 · ODS 11</div>
+        </div>
+        <div class="grid g2">
+          <div class="card accent"><div class="card-kicker">Problemática y Solución</div><h3>Separación errónea en origen</h3><p>Un solo residuo mal arrojado contamina todo un lote reciclable. EcoClasifica recibe una foto desde PC o celular y entrega categoría entre 6 clases, confianza y guía de preparación.</p></div>
+          <div class="card"><div class="card-kicker">Público objetivo</div><h3>Comunidad educativa y municipios</h3><p>Estudiantes, ciudadanos, puntos limpios universitarios y programas de educación ambiental.</p></div>
+        </div>
+        <div class="grid g3 mt-2">
+          <div class="card"><span class="badge green">Sostenibilidad Ambiental</span><h3 class="mt-1">ODS 12 y 11</h3><p>Reduce contaminación cruzada y educa con consejos accionables (lavar, aplastar, retirar cintas y tapas).</p></div>
+          <div class="card"><span class="badge blue">Sostenibilidad Energética</span><h3 class="mt-1">CPU + Imagen Slim</h3><p>Inferencia en CPU sin GPUs de alto consumo, caché _MODEL_CACHE en RAM y requirements-docker.txt sin CUDA.</p></div>
+          <div class="card"><span class="badge gold">Sostenibilidad Social</span><h3 class="mt-1">100% Open Source</h3><p>Cero licencias ni APIs de pago por petición; replicable en cualquier escuela o municipio vía Docker Hub.</p></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 04 -->
+      <section class="slide" data-slide="4" data-num="04" data-title="SCRUM: 4 Sprints y 68 SP" data-group="Apertura y SCRUM">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Gestión Ágil (docs/SCRUM_PROYECTO_ECOCLASIFICA.md)</div>
+            <h2 class="title">Marco <em>SCRUM</em> del Proyecto: 4 Sprints y 68 Story Points</h2>
+            <p class="subtitle">Ejecución real del 23 de octubre al 03 de diciembre con roles definidos, Fibonacci, Burndown e impedimentos resueltos.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-users"/></svg>68 / 68 SP (100%)</div>
+        </div>
+        <div class="grid g3">
+          <div class="card"><div class="card-kicker">Product Owner</div><h3>Marco Bonifacio</h3><p>Visión del producto, prioridad de PBIs, validación de las 6 clases y entrenamiento ResNet-50.</p></div>
+          <div class="card"><div class="card-kicker">Scrum Master</div><h3>Bryan Cahuana</h3><p>Facilitación, eliminación de bloqueos, Quality Gates CI/CD, TDD y custodia de la DoD.</p></div>
+          <div class="card"><div class="card-kicker">Developers</div><h3>Yury · Benjamin · Jerson</h3><p>Backend FastAPI/Docker (Yury), SPA React/Cámara (Benjamin), Fullstack/ATDD/Docs (Jerson).</p></div>
+        </div>
+        <div class="grid g4 mt-2">
+          <div class="card soft"><span class="badge">Sprint 1 · 13 SP</span><h3 class="mt-1">23 oct – 04 nov</h3><p class="small muted">PBI-01: Base IA, ResNet-50, pre/postproceso.</p><div class="bar mt-1"><span style="width:100%"></span></div></div>
+          <div class="card soft"><span class="badge blue">Sprint 2 · 18 SP</span><h3 class="mt-1">05 nov – 10 nov</h3><p class="small muted">PBI-02, 03, 04: FastAPI, seguridad, TDD, CI/CD.</p><div class="bar mt-1"><span style="width:100%"></span></div></div>
+          <div class="card soft"><span class="badge gold">Sprint 3 · 16 SP</span><h3 class="mt-1">11 nov – 25 nov</h3><p class="small muted">PBI-05: SPA React 19 + Drive checkpoint.</p><div class="bar mt-1"><span style="width:100%"></span></div></div>
+          <div class="card accent"><span class="badge green">Sprint 4 · 21 SP</span><h3 class="mt-1">26 nov – 03 dic</h3><p class="small muted">PBI-06, 07: Docker CLI, Cámara + TTA, ATDD, SCRUM.</p><div class="bar mt-1"><span style="width:100%"></span></div></div>
+        </div>
+        <div class="callout mt-2"><svg class="ico"><use href="#i-check"/></svg><div><strong>Ceremonias documentadas:</strong> Sprint Planning, Daily Scrums (5 impedimentos reales resueltos), Sprint Reviews incrementales y Retrospectiva Start/Stop/Continue en <span class="mono">docs/SCRUM_PROYECTO_ECOCLASIFICA.md</span>.</div></div>
+      </section>
+
+      <!-- SLIDE 05 -->
+      <section class="slide" data-slide="5" data-num="05" data-title="PBIs, Wireframes y DoD" data-group="Apertura y SCRUM">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Requisitos a y c del Word</div>
+            <h2 class="title">Product Backlog, <em>Wireframes SVG</em> y Definition of Done</h2>
+            <p class="subtitle">Cada PBI tiene rama remota en GitHub, Historia de Usuario, criterios Given/When/Then, wireframe asociado y checklist DoD.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-note"/></svg>7 PBIs · 3 Wireframes</div>
+        </div>
+        <div class="split">
+          <div class="card">
+            <div class="card-kicker mb-1">Trazabilidad PBI → Rama Remota → Wireframe</div>
+            <ul class="list check tight">
+              <li><b>PBI-01 (13 SP):</b> Modelo ResNet-50 → <span class="mono">origin/master</span> → WF-03</li>
+              <li><b>PBI-02 (5 SP):</b> API REST FastAPI → <span class="mono">feature/backend-fastapi</span> → WF-03</li>
+              <li><b>PBI-03 (5 SP):</b> Validaciones 400/413 → <span class="mono">feature/optimizacion-backend</span> → WF-01</li>
+              <li><b>PBI-04 (8 SP):</b> Clean Code + TDD + CI → <span class="mono">feature/devops-ci-cd</span> / <span class="mono">develop</span></li>
+              <li><b>PBI-05 (16 SP):</b> React 19 Glassmorphism → <span class="mono">feature/frontend-ui</span> → WF-01/03</li>
+              <li><b>PBI-06 (8 SP):</b> Docker + Compose + Hub → <span class="mono">feature/semana15-despliegue-docker</span> → WF-01</li>
+              <li><b>PBI-07 (13 SP):</b> Cámara móvil + lifespan + TTA → <span class="mono">feature/camara-movil</span> → WF-02</li>
+            </ul>
+          </div>
+          <div class="stack">
+            <div class="card accent">
+              <div class="between mb-1"><h3 class="mb-0">Wireframes en docs/wireframes/</h3><span class="badge green">SVG</span></div>
+              <div class="row">
+                <a class="btn btn-sm" href="./wireframes/wf_01_carga_e_inicio.svg" target="_blank" rel="noopener">WF-01 Carga e Inicio <svg class="ico ico-sm"><use href="#i-external"/></svg></a>
+                <a class="btn btn-sm" href="./wireframes/wf_02_camara_guiada_y_escaneo.svg" target="_blank" rel="noopener">WF-02 Cámara + TTA <svg class="ico ico-sm"><use href="#i-external"/></svg></a>
+                <a class="btn btn-sm" href="./wireframes/wf_03_resultados_y_recomendacion.svg" target="_blank" rel="noopener">WF-03 Resultados/Error <svg class="ico ico-sm"><use href="#i-external"/></svg></a>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-kicker mb-1">Definition of Done (8 Criterios)</div>
+              <p class="small muted">Clean Code + flake8 (0 errores) + TDD &amp; ATDD en verde + cobertura ≥ 60% + build <span class="mono">dist/</span> + merge a ramas principales + ejecución en Docker <span class="mono">:8000</span> + docs actualizados.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 06 -->
+      <section class="slide" data-slide="6" data-num="06" data-title="Rúbrica y 3 Competencias" data-group="Competencias y Arquitectura">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Evaluación Integral</div>
+            <h2 class="title">Rúbrica (20 pts) y las <em>3 Competencias</em> del Word</h2>
+            <p class="subtitle">Haz clic en cualquier criterio para revisar su evidencia exacta y saltar a la diapositiva correspondiente.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-target"/></svg>20 / 20 pts</div>
+        </div>
+        <div class="grid g3 mb-2">
+          <div class="card accent"><div class="card-kicker">Competencia a</div><h3>Experimentación</h3><p>5 experimentos (EXP-01..05), auditoría de Drive, métricas 58.42% / 0.4709 e interpretación de logits.</p></div>
+          <div class="card accent"><div class="card-kicker">Competencia b</div><h3>Gestión de Proyectos</h3><p>SCRUM (4 Sprints, 68 SP), DoR/DoD, riesgos y sostenibilidad ambiental/técnica/social.</p></div>
+          <div class="card accent"><div class="card-kicker">Competencia c</div><h3>Herramientas Modernas</h3><p>FastAPI, React 19, ResNet-50, TDD + ATDD, GitHub Actions y Docker CPU-only con comparativas.</p></div>
+        </div>
+        <div class="stack" id="rubricList"></div>
+      </section>
+
+      <!-- SLIDE 07 -->
+      <section class="slide" data-slide="7" data-num="07" data-title="Arquitectura full-stack" data-group="Competencias y Arquitectura">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Diseño desacoplado</div>
+            <h2 class="title">Arquitectura <em>full-stack</em> en un solo contenedor</h2>
+            <p class="subtitle">Haz clic en cada capa para inspeccionar su responsabilidad y los archivos reales del repositorio.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-layers"/></svg>Puerto único 8000</div>
+        </div>
+        <div class="arch-grid">
+          <div class="arch-layers">
+            <button class="arch-btn active" data-arch="client"><span class="arch-tag">Presentación</span><strong>Cliente · React 19 + Cámara</strong><span>SPA servida en /ui · Axios</span></button>
+            <button class="arch-btn" data-arch="api"><span class="arch-tag">Borde</span><strong>FastAPI + lifespan</strong><span>8 rutas · Swagger · Warm-up</span></button>
+            <button class="arch-btn" data-arch="domain"><span class="arch-tag">Dominio</span><strong>Motor IA + TTA (3 vistas)</strong><span>preprocess · model · postprocess</span></button>
+            <button class="arch-btn" data-arch="artifacts"><span class="arch-tag">Artefactos</span><strong>Modelo Drive + dist/</strong><span>5 archivos Drive + bundle Vite</span></button>
+            <button class="arch-btn" data-arch="infra"><span class="arch-tag">Entrega</span><strong>Docker CPU + Compose</strong><span>HEALTHCHECK · yury1289/ecoclasifica</span></button>
+            <button class="arch-btn" data-arch="quality"><span class="arch-tag">Calidad</span><strong>CI/CD + TDD + ATDD + FE</strong><span>53 Python + 5 Node + flake8</span></button>
+          </div>
+          <div class="card accent arch-detail" id="archDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 08 -->
+      <section class="slide" data-slide="8" data-num="08" data-title="Stack y comparativas" data-group="Competencias y Arquitectura">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Requisito j · JUSTIFICACION_TECNOLOGICA_Y_ALTERNATIVAS.md</div>
+            <h2 class="title">Stack tecnológico y <em>justificación vs. alternativas</em></h2>
+            <p class="subtitle">Filtra las versiones exactas o revisa la tabla comparativa que justifica por qué elegimos cada tecnología.</p>
+          </div>
+          <div class="slide-tag" id="stackCount">26 componentes</div>
+        </div>
+        <div class="filter-bar" id="stackFilters">
+          <button class="active" data-filter="all">Todos</button>
+          <button data-filter="frontend">Frontend</button>
+          <button data-filter="backend">Backend</button>
+          <button data-filter="ia">IA / ML</button>
+          <button data-filter="devops">Docker / CI</button>
+          <button data-filter="testing">Calidad</button>
+        </div>
+        <div class="stack-grid" id="stackGrid"></div>
+        <div class="grid g3 mt-2">
+          <div class="card soft"><div class="card-kicker">ResNet-50 vs MobileNet / ViT / VGG</div><p class="small muted">Equilibrio óptimo: mejor extracción de texturas que MobileNetV2 sin exigir GPU ni 340–528 MB como ViT/VGG16.</p></div>
+          <div class="card soft"><div class="card-kicker">FastAPI vs Flask / Django</div><p class="small muted">ASGI nativo, <span class="mono">lifespan</span> para precarga, Pydantic y OpenAPI <span class="mono">/docs</span> sin ORM pesado innecesario.</p></div>
+          <div class="card soft"><div class="card-kicker">React 19 vs Gradio · Docker vs VM</div><p class="small muted">Control total de cámara móvil en <span class="mono">/ui</span> (vs Gradio limitado) y contenedor ligero (vs VM de 15 GB).</p></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 09 -->
+      <section class="slide" data-slide="9" data-num="09" data-title="Frontend + Cámara móvil" data-group="Frontend y Backend">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Criterio 1 · 3 puntos · Benjamin Salazar Arenas</div>
+            <h2 class="title">Frontend React 19: <em>cámara guiada</em>, Glassmorphism y fix UI</h2>
+            <p class="subtitle">Incluye el PR #6 (cámara en vivo con <span class="mono">SwitchCamera</span>, marco de recorte cuadrado y polling a <span class="mono">/health</span>) + fix de <span class="mono">ResultCard.tsx</span>.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-cam"/></svg>/ui · dist/</div>
+        </div>
+        <div class="split">
+          <div class="card reveal" style="--d:0">
+            <div class="between mb-1"><h3 class="mb-0">Simulador interactivo de la UI</h3><span class="badge green">En vivo</span></div>
+            <div class="mock">
+              <div class="mock-head">
+                <div class="mock-logo"><svg class="ico"><use href="#i-leaf"/></svg></div>
+                <div style="flex:1"><div class="mock-title">EcoClasifica</div><div class="mock-sub">Motor ResNet-50 listo (/health OK) · Cámara móvil + Ctrl+V</div></div>
+                <span class="chip green" style="font-size:8px">Online</span>
+              </div>
+              <div class="mock-grid">
+                <div class="mock-drop" id="mockDrop">
+                  <div class="mock-scan" id="mockScan"></div>
+                  <div><div class="mock-drop-title">Elige una muestra</div><div class="mock-samples" id="mockSamples"></div></div>
+                  <div class="mock-placeholder"><svg class="ico"><use href="#i-cam"/></svg><span>Archivo · Cámara Guiada · Ctrl+V</span></div>
+                </div>
+                <div class="mock-result">
+                  <div><div class="mock-result-kicker">Material detectado</div><div class="mock-cat" id="mockCat">Selecciona una muestra</div><div class="mock-conf" id="mockConf">Pulsa un residuo para simular</div></div>
+                  <div class="mock-bars" id="mockBars"></div>
+                  <div class="mock-rec" id="mockRec">La recomendación ecológica aparecerá aquí.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card accent"><div class="card-kicker">Novedades PR #6 + Sprint 4</div><ul class="list check tight">
+              <li><b>Cámara móvil real (<span class="mono">App.tsx</span>):</b> <span class="mono">getUserMedia</span> (1280×720), cambio frontal/trasera (<span class="mono">SwitchCamera</span>) y recorte cuadrado central JPEG.</li>
+              <li><b>Indicador <span class="mono">serverReady</span>:</b> Sondea <span class="mono">GET /health</span> hasta que el servidor termina el warm-up de ResNet-50.</li>
+              <li><b>Fix <span class="mono">ResultCard.tsx</span>:</b> Muestra <span class="mono">window.location.origin</span> en errores en lugar de etiqueta vacía, recompilado en <span class="mono">index-CBO5VdO_.js</span>.</li>
+            </ul></div>
+            <div class="card"><div class="card-kicker">Pruebas automatizadas del Frontend</div><p class="small muted"><span class="mono">frontend/tests/classification.test.mjs</span> ejecuta 5 tests TDD + ATDD con <span class="mono">npm test</span> verificando normalización y contratos de UI.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10 -->
+      <section class="slide" data-slide="10" data-num="10" data-title="API FastAPI + lifespan" data-group="Frontend y Backend">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Criterio 2 · 4 puntos · Yury Llanos &amp; Jerson Baca</div>
+            <h2 class="title">API REST FastAPI con precarga <em>lifespan</em> y 8 rutas</h2>
+            <p class="subtitle">Al iniciar Uvicorn, <span class="mono">lifespan</span> ejecuta un <em>warm-up</em> en memoria (<span class="mono">WARMUP_IMAGE_SIZE=(224,224)</span>) para que la primera clasificación sea inmediata.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-server"/></svg>FastAPI v1.1.0</div>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Endpoints</div><div class="ep-list" id="epList"></div></div>
+          <div class="card accent" id="epDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11 -->
+      <section class="slide" data-slide="11" data-num="11" data-title="6 Validaciones y errores" data-group="Frontend y Backend">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Seguridad y manejo de excepciones</div>
+            <h2 class="title">Seis condiciones antes de invocar al <em>modelo</em></h2>
+            <p class="subtitle">Simula cada regla defensiva de <span class="mono">validar_y_procesar_imagen()</span> y su prueba TDD/ATDD asociada.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-shield"/></svg>HTTP 400 / 413</div>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Condiciones</div><div class="sim-list" id="simList"></div></div>
+          <div class="card accent" id="simDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12 -->
+      <section class="slide" data-slide="12" data-num="12" data-title="ResNet-50 y 6 clases" data-group="IA, Drive y Experimentos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Criterio 3 · 4 puntos · Marco Bonifacio</div>
+            <h2 class="title">Microsoft <em>ResNet-50</em>, Transfer Learning y 6 Clases</h2>
+            <p class="subtitle">50 capas convolucionales con conexiones residuales adaptadas a 6 categorías con normalización bilingüe.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-cpu"/></svg>microsoft/resnet-50</div>
+        </div>
+        <div class="grid g3">
+          <div class="card"><h3>0 · 📦 Cartón (<span class="mono">cardboard</span>)</h3><p>Contenedor azul. Aplanar cajas y retirar cintas.</p></div>
+          <div class="card"><h3>1 · 🍾 Vidrio (<span class="mono">glass</span>)</h3><p>Contenedor verde. Enjuagar y retirar tapas metálicas.</p></div>
+          <div class="card"><h3>2 · 🥫 Metal (<span class="mono">metal</span>)</h3><p>Contenedor amarillo. Enjuagar latas (ahorra 95% energía).</p></div>
+          <div class="card"><h3>3 · 📄 Papel (<span class="mono">paper</span>)</h3><p>Contenedor azul. Limpio y seco, sin servilletas usadas.</p></div>
+          <div class="card"><h3>4 · ♻️ Plástico (<span class="mono">plastic</span>)</h3><p>Contenedor amarillo. Revisar código 1–7 y enjuagar.</p></div>
+          <div class="card"><h3>5 · 🗑️ Basura general (<span class="mono">trash</span>)</h3><p>Contenedor gris. No reciclable; evaluar reutilización.</p></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 13 -->
+      <section class="slide" data-slide="13" data-num="13" data-title="Drive y 5 Experimentos" data-group="IA, Drive y Experimentos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Competencia a · Experimentación y Auditoría de Google Drive</div>
+            <h2 class="title">Modelo de <em>Google Drive</em> vinculado y 5 Experimentos</h2>
+            <p class="subtitle">Se descargaron y vincularon los 5 archivos reales del Drive en <span class="mono">models/ecoclasifica-resnet50/</span> y se auditó <span class="mono">training_args.bin</span>.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-chart"/></svg>Accuracy 58.42% · F1 0.4709</div>
+        </div>
+        <div class="split">
+          <div class="stack">
+            <div class="card accent">
+              <div class="between mb-1"><h3 class="mb-0">Archivos vinculados desde Drive</h3><span class="badge green">SHA-256 verificado</span></div>
+              <ul class="list check tight">
+                <li><b>model.safetensors:</b> 94,335,752 B (idéntico byte a byte al local).</li>
+                <li><b>config.json (973 B)</b> y <b>preprocessor_config.json (374 B)</b>.</li>
+                <li><b>label_mapping.json (518 B):</b> completo con <span class="mono">label_names_es</span> UTF-8.</li>
+                <li><b>training_args.bin (5.2 KB):</b> confirma <span class="mono">epochs=5</span>, <span class="mono">batch=16</span>, <span class="mono">lr=5e-5</span>, <span class="mono">adamw_torch_fused</span>, <span class="mono">weight_decay=0.0</span>, <span class="mono">seed=42</span>, <span class="mono">load_best_model_at_end=True</span>.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-kicker mb-1">Aclaración TrashBusters vs. TrashNet</div>
+              <p class="small muted">Se evaluó inicialmente <span class="mono">TrashBusters/combinedd</span> (29,849) y se consolidó el entrenamiento reproducible en CPU sobre <strong>TrashNet (2,527 imágenes, 80/20)</strong>.</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-kicker mb-1">5 Experimentos Comparados (docs/EXPERIMENTACION_Y_METRICAS_IA.md)</div>
+            <ul class="list tight">
+              <li><b>EXP-01 Baseline (0 épocas):</b> ~16.7% azar (cabeza sin entrenar).</li>
+              <li><b>EXP-02 Fine-Tuning 5 épocas CPU:</b> <strong>58.42% Acc / 0.4709 F1</strong>; logits cercanos en <span class="mono">classifier.1.weight</span>.</li>
+              <li><b>EXP-03 Preprocesamiento alineado:</b> Sin doble resize previo + <span class="mono">@lru_cache</span>.</li>
+              <li><b>EXP-04 TTA 3 vistas + Cámara + lifespan:</b> Estabilidad en reflejos (0.21s por inferencia).</li>
+              <li><b>EXP-05 Docker CPU-only:</b> Misma precisión matemática eliminando ~2.5 GB de CUDA.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 14 -->
+      <section class="slide" data-slide="14" data-num="14" data-title="Inferencia + TTA 3 vistas" data-group="IA, Drive y Experimentos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">src/model.py · _build_tta_images()</div>
+            <h2 class="title">Pipeline de Inferencia con <em>Test-Time Augmentation (TTA)</em></h2>
+            <p class="subtitle">Para imágenes de cámara/subida (<span class="mono">PIL.Image</span>), el backend genera 3 vistas complementarias y promedia sus probabilidades Softmax.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-spark"/></svg>0.21s en CPU (caliente)</div>
+        </div>
+        <div class="grid g3">
+          <div class="card accent"><div class="card-kicker">Vista 1</div><h3>Original RGB</h3><p>Imagen convertida a 3 canales RGB conservando geometría central (<span class="mono">224×224</span>).</p></div>
+          <div class="card accent"><div class="card-kicker">Vista 2</div><h3>Espejo Horizontal</h3><p><span class="mono">ImageOps.mirror(img_rgb)</span> para reducir sesgo de orientación izquierda/derecha.</p></div>
+          <div class="card accent"><div class="card-kicker">Vista 3</div><h3>Realce Nitidez &amp; Contraste</h3><p><span class="mono">Sharpness(1.25)</span> + <span class="mono">Contrast(1.10)</span> (constantes <span class="mono">UPPER_CASE</span>) para bordes de plástico/vidrio.</p></div>
+        </div>
+        <div class="callout mt-2"><svg class="ico"><use href="#i-check"/></svg><div><strong>Verificado localmente con el modelo de Drive:</strong> <span class="mono">is_finetuned: True</span>, 1.ª inferencia (carga + TTA) <strong>0.7s</strong>, inferencias siguientes en caché <strong>0.21s</strong>, <span class="mono">label_names_es</span> sincronizado al 100%.</div></div>
+      </section>
+
+      <!-- SLIDE 15 -->
+      <section class="slide" data-slide="15" data-num="15" data-title="Dockerfile CPU + Healthcheck" data-group="Docker por CLI">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Criterio 4 · 3 puntos · Docker Optimizado</div>
+            <h2 class="title">Dockerfile CPU-only con <em>HEALTHCHECK</em> nativo</h2>
+            <p class="subtitle">Se creó <span class="mono">requirements-docker.txt</span> con PyTorch CPU-only para evitar ~2.5 GB de librerías NVIDIA CUDA innecesarias.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-box"/></svg>Imagen ligera</div>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Capas del Dockerfile</div><div class="ex-list" id="dockerSteps"></div></div>
+          <div class="card accent" id="dockerDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 16 -->
+      <section class="slide" data-slide="16" data-num="16" data-title="Compose y Docker Hub" data-group="Docker por CLI">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Criterio 5 · 3 puntos · Portabilidad</div>
+            <h2 class="title">Compose (<span class="mono">start_period: 40s</span>) y Docker Hub</h2>
+            <p class="subtitle">Puerto configurable <span class="mono">${HOST_PORT:-8000}:8000</span>, imagen pública <span class="mono">yury1289/ecoclasifica:latest</span> y guía CLI dedicada.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-globe"/></svg>yury1289/ecoclasifica</div>
+        </div>
+        <div class="split">
+          <div class="code">
+            <div class="code-head"><span>docker-compose.yml actualizado</span><button class="copy" data-copy="docker compose pull&#10;docker compose up -d&#10;docker compose ps&#10;docker compose logs -f">Copiar</button></div>
+            <pre>services:
+  ecoclasifica:
+    build: { context: ., dockerfile: Dockerfile }
+    image: ${DOCKER_IMAGE:-yury1289/ecoclasifica:latest}
+    container_name: ecoclasifica
+    ports: ["${HOST_PORT:-8000}:8000"]
+    environment:
+      - ECOCLASIFICA_MODEL_PATH=/app/models/ecoclasifica-resnet50
+      - ECOCLASIFICA_FRONTEND_DIST=/app/frontend/dist
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped</pre>
+          </div>
+          <div class="stack">
+            <div class="card accent"><h3>¿Por qué subimos <span class="mono">start_period</span> a 40s?</h3><p>El servidor ahora precarga los 94.3 MB de ResNet-50 y ejecuta el warm-up de TTA en <span class="mono">lifespan</span> antes de abrir el puerto; 40s evita falsos estados <span class="mono">unhealthy</span> en cualquier CPU.</p></div>
+            <div class="card"><h3>Manejo 100% por Terminal</h3><p>Consulta la presentación dedicada <a href="./Guia_Docker_CLI_Exposicion.html" target="_blank" style="color:var(--accent)"><b>Guia_Docker_CLI_Exposicion.html</b></a> con guion minuto a minuto sin Docker Desktop GUI.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 17 -->
+      <section class="slide" data-slide="17" data-num="17" data-title="Demo en vivo por CLI" data-group="Docker por CLI">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Sustentación Práctica sin Interfaz Docker Desktop</div>
+            <h2 class="title">Comandos exactos para demostrar Docker <em>en vivo</em></h2>
+            <p class="subtitle">Ejecuta todo en <span class="mono">cmd.exe</span> o PowerShell y verifica el estado <span class="mono">(healthy)</span> antes de abrir el navegador.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-term"/></svg>100% Comandos CLI</div>
+        </div>
+        <div class="split">
+          <div class="term">
+            <div class="term-head"><span>Terminal de Exposición (PowerShell / cmd.exe)</span><button class="copy" data-copy="docker rm -f ecoclasifica&#10;docker compose up -d --build&#10;docker ps&#10;docker logs -n 20 ecoclasifica">Copiar</button></div>
+            <div class="term-body">
+              <div class="term-line"><span class="p">$</span><span class="cmd">docker rm -f ecoclasifica</span></div>
+              <div class="term-line"><span class="p">$</span><span class="cmd">docker compose up -d --build</span><span class="ok"># o docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest</span></div>
+              <div class="term-line"><span class="p">$</span><span class="cmd">docker ps</span><span class="ok"># Up ... (healthy) 0.0.0.0:8000->8000/tcp</span></div>
+              <div class="term-line"><span class="p">$</span><span class="cmd">docker logs -n 20 ecoclasifica</span></div>
+              <div class="term-line"><span class="p">$</span><span class="cmd">curl.exe http://localhost:8000/health</span></div>
+            </div>
+          </div>
+          <div class="card accent">
+            <div class="card-kicker mb-1">Verificación en Vivo</div>
+            <ul class="list check tight">
+              <li><b>UI + Cámara:</b> <span class="mono">http://localhost:8000/ui</span></li>
+              <li><b>Swagger API:</b> <span class="mono">http://localhost:8000/docs</span></li>
+              <li><b>Health:</b> <span class="mono">modelo_afinado_disponible: true</span></li>
+              <li><b>Cierre limpio:</b> <span class="mono">docker compose down</span> o <span class="mono">docker rm -f ecoclasifica</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 18 -->
+      <section class="slide" data-slide="18" data-num="18" data-title="Las 9 ramas Git" data-group="Calidad, Mejoras y Cierre">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Criterio 6 · 1 punto · Gitflow Completo</div>
+            <h2 class="title"><em>9 Ramas</em> trazables en GitHub (incluyendo <span class="mono">camara-movil</span>)</h2>
+            <p class="subtitle">Haz clic en cualquier rama para ver su PBI asociado, commits y archivos clave.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-git"/></svg>9 ramas</div>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Ramas del Repositorio</div><div class="ex-list" id="branchList"></div></div>
+          <div class="card accent" id="branchDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 19 -->
+      <section class="slide" data-slide="19" data-num="19" data-title="CI/CD: TDD + ATDD + FE" data-group="Calidad, Mejoras y Cierre">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Requisito b · TDD + ATDD + Frontend Tests</div>
+            <h2 class="title"><em>53 Pruebas Python</em> + <em>5 Tests Frontend</em> + Flake8 (0 errores)</h2>
+            <p class="subtitle">Se incorporó la suite ATDD (<span class="mono">Given/When/Then</span>), pruebas para TTA (<span class="mono">TestModelTTA</span>), cobertura real de FastAPI en <span class="mono">.coveragerc</span> y job Node 22 en CI.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-check"/></svg>58 pruebas en verde</div>
+        </div>
+        <div class="grid g3">
+          <div class="card"><div class="between"><h3>test_atdd_acceptance.py</h3><span class="badge green">5 ATDD</span></div><p>Escenarios Given/When/Then ligados a PBI-02..07 (/health, /classes, /classify, /ui, rechazos 400/413 y regla &lt;128px).</p></div>
+          <div class="card"><div class="between"><h3>Suites TDD Python</h3><span class="badge blue">48 TDD</span></div><p>test_fastapi (17), test_model con TTA (8), test_ecoclasifica (7), test_postprocess (7), test_preprocess (6), test_api (3).</p></div>
+          <div class="card"><div class="between"><h3>Frontend (node:test)</h3><span class="badge gold">5 FE</span></div><p>classification.test.mjs valida normalización de probabilidades, fix de ResultCard.tsx, cámara en App.tsx y dist/.</p></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 20 -->
+      <section class="slide" data-slide="20" data-num="20" data-title="Observaciones → Mejoras" data-group="Calidad, Mejoras y Cierre">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Requisito k · MEJORAS_Y_OBSERVACIONES_DOCENTE.md</div>
+            <h2 class="title">Trazabilidad: <em>Observaciones del Docente</em> → Acciones → Resultados</h2>
+            <p class="subtitle">Las 9 mejoras implementadas desde el Sprint 1 hasta la versión final.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-spark"/></svg>9 mejoras trazadas</div>
+        </div>
+        <div class="grid g3">
+          <div class="card soft"><span class="badge">Mejoras 1–3</span><h3 class="mt-1">Clean Code, TDD y UI React</h3><p class="small muted">Eliminación de magic numbers (0 errores flake8), tests TDD/ATDD y migración de Gradio a SPA React 19.</p></div>
+          <div class="card soft"><span class="badge blue">Mejoras 4–6</span><h3 class="mt-1">Seguridad, Preproc. y TTA</h3><p class="small muted">6 validaciones (magic bytes/413), caché singleton, cámara móvil con recorte guiado, lifespan y TTA 3 vistas.</p></div>
+          <div class="card accent"><span class="badge green">Mejoras 7–9</span><h3 class="mt-1">Docker CPU, Drive y SCRUM</h3><p class="small muted">Modelo oficial Drive integrado, Dockerfile CPU-only ligero + HEALTHCHECK, SCRUM, wireframes, comparativas y guía CLI.</p></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 21 -->
+      <section class="slide" data-slide="21" data-num="21" data-title="Centro documental docs/" data-group="Calidad, Mejoras y Cierre">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Todo centralizado en Proyecto_Entrenamiento_IA/docs/</div>
+            <h2 class="title">Explorador de Carpetas y <em>Centro Documental</em></h2>
+            <p class="subtitle">Toda la documentación ágil, técnica, wireframes, PDF y presentaciones HTML vive organizada dentro de <span class="mono">docs/</span>.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-book"/></svg>docs/README.md</div>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Carpetas</div><div class="ex-list" id="folderList"></div></div>
+          <div class="card accent" id="folderDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 22 -->
+      <section class="slide" data-slide="22" data-num="22" data-title="Cierre y scorecard" data-group="Calidad, Mejoras y Cierre">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Cierre de la sustentación</div>
+            <h2 class="title">EcoClasifica: <em>Product Increment</em> listo para Sprint Review</h2>
+            <p class="subtitle">58 pruebas automatizadas, SCRUM completo, modelo oficial de Drive integrado y contenedor Docker CPU-only manejable por CLI.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-check"/></svg>20 / 20 pts</div>
+        </div>
+        <div class="split">
+          <div class="card accent"><div class="between mb-1"><h3 class="mb-0">Scorecard de la Rúbrica</h3><span class="badge gold">20 pts</span></div><div id="scorecard"></div></div>
+          <div class="card accent center">
+            <div class="ring big" style="--v:100;margin:0 auto 8px"><b>20<small>de 20 pts</small></b></div>
+            <h3 class="mb-0">¡Listos para la Demo en Vivo!</h3>
+            <p class="small">5 integrantes · 4 Sprints (68 SP) · 9 ramas · 58 pruebas · Docker CLI.</p>
+            <button class="btn btn-primary mt-1" id="confettiBtn">Celebrar cierre <svg class="ico"><use href="#i-spark"/></svg></button>
+            <div class="row mt-2" style="justify-content:center">
+              <a class="btn btn-sm" href="./Guia_Docker_CLI_Exposicion.html" target="_blank" rel="noopener">Abrir Guía Docker CLI <svg class="ico ico-sm"><use href="#i-external"/></svg></a>
+              <a class="btn btn-sm" href="http://localhost:8000/ui" target="_blank" rel="noopener">Abrir /ui <svg class="ico ico-sm"><use href="#i-external"/></svg></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="bottombar">
+      <div class="bottom-hint">
+        <span class="kbd">←</span><span class="kbd">→</span><span>navegar</span>
+        <span class="kbd">O</span><span>vista general</span>
+        <span class="kbd">Ctrl+K</span><span>buscar</span>
+        <span class="kbd">F</span><span>pantalla completa</span>
+      </div>
+      <div class="bottom-nav">
+        <button class="btn btn-sm" id="prevBtn"><svg class="ico ico-sm"><use href="#i-left"/></svg>Anterior</button>
+        <span class="slide-count"><b id="currentSlide">1</b> / <span id="totalSlides">22</span></span>
+        <button class="btn btn-sm btn-primary" id="nextBtn">Siguiente<svg class="ico ico-sm"><use href="#i-right"/></svg></button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div class="modal" id="overviewModal" role="dialog" aria-modal="true" aria-labelledby="overviewTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><h3 id="overviewTitle">Vista general de diapositivas</h3><p>Haz clic en cualquier tarjeta para saltar. <span class="kbd">Esc</span> para cerrar.</p></div>
+      <button class="icon-btn" data-close="overviewModal" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+</div>
+
+<div class="modal" id="searchModal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><h3 id="searchTitle">Buscar diapositiva</h3><p>Filtra por título, grupo o número. <span class="kbd">Enter</span> abre la primera coincidencia.</p></div>
+      <button class="icon-btn" data-close="searchModal" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="search-box"><svg class="ico"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Ej.: docker, scrum, TTA, wireframe, drive..." autocomplete="off" /></div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card" style="max-width:680px">
+    <div class="modal-head">
+      <div><h3 id="helpTitle">Atajos de la presentación</h3><p>100% autocontenido y funcional sin conexión a internet.</p></div>
+      <button class="icon-btn" data-close="helpModal" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="shortcuts">
+      <div class="shortcut"><b>Navegar</b><span><span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">PgUp</span> <span class="kbd">PgDn</span></span></div>
+      <div class="shortcut"><b>Primera / última</b><span><span class="kbd">Home</span> <span class="kbd">End</span></span></div>
+      <div class="shortcut"><b>Buscar diapositiva</b><span><span class="kbd">Ctrl</span> + <span class="kbd">K</span></span></div>
+      <div class="shortcut"><b>Vista general</b><span><span class="kbd">O</span></span></div>
+      <div class="shortcut"><b>Pantalla completa</b><span><span class="kbd">F</span></span></div>
+      <div class="shortcut"><b>Cronómetro</b><span><span class="kbd">T</span></span></div>
+      <div class="shortcut"><b>Tema claro / oscuro</b><span><span class="kbd">L</span></span></div>
+      <div class="shortcut"><b>Ayuda</b><span><span class="kbd">?</span></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+(function () {
+  "use strict";
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const esc = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  window._ecoUtils = { $, $$, esc };
+
+  const slides = $$(".slide");
+  const total = slides.length;
+  const meta = slides.map((s) => ({ n: Number(s.dataset.slide), title: s.dataset.title, group: s.dataset.group }));
+  let current = 1;
+
+  function goTo(n, options) {
+    const opts = options || {};
+    n = Math.max(1, Math.min(total, Number(n) || 1));
+    current = n;
+    slides.forEach((s) => s.classList.toggle("is-active", Number(s.dataset.slide) === n));
+    const m = meta[n - 1];
+    $("#topbarKicker").textContent = m.group;
+    $("#topbarTitle").textContent = m.title;
+    $("#currentSlide").textContent = n;
+    $("#totalSlides").textContent = total;
+    const pct = (n / total) * 100;
+    $("#topbarProgress").style.width = pct + "%";
+    const sideRing = $("#sideRing");
+    if (sideRing) {
+      sideRing.style.setProperty("--v", pct.toFixed(2));
+      $("#sideRingText").textContent = n + "/" + total;
+    }
+    $$(".nav-item").forEach((b) => b.classList.toggle("active", Number(b.dataset.nav) === n));
+    document.title = m.title + " · EcoClasifica";
+    document.body.classList.remove("sidebar-open");
+    if (!opts.silent) {
+      try { history.replaceState(null, "", "#slide-" + n); } catch (e) {}
+      window.scrollTo({ top: 0, behavior: opts.instant ? "auto" : "smooth" });
+    }
+  }
+  window._goTo = goTo;
+
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { e.preventDefault(); goTo(Number(go.dataset.go)); }
+    const goto = e.target.closest("[data-goto]");
+    if (goto) {
+      e.preventDefault();
+      goTo(Number(goto.dataset.goto));
+      closeModal("overviewModal");
+      closeModal("searchModal");
+    }
+  });
+
+  $$(".nav-item").forEach((b) => b.addEventListener("click", () => goTo(Number(b.dataset.nav))));
+  $("#prevBtn").addEventListener("click", () => goTo(current - 1));
+  $("#nextBtn").addEventListener("click", () => goTo(current === total ? 1 : current + 1));
+
+  const overviewGrid = $("#overviewGrid");
+  overviewGrid.innerHTML = meta.map((m) => `<button class="overview-item" data-goto="${m.n}"><span class="num">${String(m.n).padStart(2, "0")}</span><span class="t">${esc(m.title)}<br><span style="color:var(--muted-2);font-size:8.5px">${esc(m.group)}</span></span></button>`).join("");
+
+  const cmdList = $("#cmdList");
+  function renderCmd(filter) {
+    const f = String(filter || "").toLowerCase().trim();
+    const items = meta.filter((m) => !f || (m.title + " " + m.group + " " + m.n).toLowerCase().includes(f));
+    cmdList.innerHTML = items.length
+      ? items.map((m) => `<button class="cmd-item" data-goto="${m.n}"><span class="n">${String(m.n).padStart(2, "0")}</span><span>${esc(m.title)} <span style="color:var(--muted-2);font-size:9px">· ${esc(m.group)}</span></span></button>`).join("")
+      : '<div class="small muted" style="padding:10px">Sin resultados</div>';
+  }
+  $("#searchInput").addEventListener("input", (e) => renderCmd(e.target.value));
+  $("#searchInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const first = cmdList.querySelector("[data-goto]");
+      if (first) { goTo(Number(first.dataset.goto)); closeModal("searchModal"); }
+    }
+  });
+
+  const timerDisplay = $("#timerDisplay");
+  const timerToggle = $("#timerToggle");
+  const timerReset = $("#timerReset");
+  let seconds = 0;
+  let timerId = null;
+  function renderTimer() {
+    timerDisplay.textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+  }
+  function timerIcon(running) {
+    const use = timerToggle.querySelector("use");
+    if (use) use.setAttribute("href", running ? "#i-pause" : "#i-play");
+  }
+  function toggleTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; timerIcon(false); }
+    else { timerId = setInterval(() => { seconds += 1; renderTimer(); }, 1000); timerIcon(true); }
+  }
+  timerToggle.addEventListener("click", toggleTimer);
+  timerReset.addEventListener("click", () => { if (timerId) { clearInterval(timerId); timerId = null; } seconds = 0; renderTimer(); timerIcon(false); });
+  renderTimer();
+
+  const themeBtn = $("#themeBtn");
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("eco-theme", theme); } catch (e) {}
+    const use = themeBtn.querySelector("use");
+    if (use) use.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+  }
+  let savedTheme = "dark";
+  try { savedTheme = localStorage.getItem("eco-theme") || "dark"; } catch (e) {}
+  applyTheme(savedTheme);
+  themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+  function openModal(id) { const m = document.getElementById(id); if (m) { m.classList.add("open"); document.body.style.overflow = "hidden"; } }
+  function closeModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove("open"); if (!document.querySelector(".modal.open")) document.body.style.overflow = ""; } }
+  function closeAllModals() { $$(".modal.open").forEach((m) => m.classList.remove("open")); document.body.style.overflow = ""; }
+  function openSearch() { openModal("searchModal"); const input = $("#searchInput"); input.value = ""; renderCmd(""); setTimeout(() => input.focus(), 60); }
+
+  $("#overviewBtn").addEventListener("click", () => openModal("overviewModal"));
+  $("#searchBtn").addEventListener("click", openSearch);
+  $("#helpBtn").addEventListener("click", () => openModal("helpModal"));
+  $("#menuBtn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+  document.addEventListener("click", (e) => {
+    if (e.target.classList && e.target.classList.contains("modal")) closeModal(e.target.id);
+    const closer = e.target.closest("[data-close]");
+    if (closer) closeModal(closer.dataset.close);
+  });
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); }
+    else if (document.exitFullscreen) { document.exitFullscreen(); }
+  }
+  $("#fullBtn").addEventListener("click", toggleFullscreen);
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
+    if (e.target && e.target.closest && e.target.closest("input, textarea, select")) return;
+    if (document.querySelector(".modal.open")) { if (e.key === "Escape") closeAllModals(); return; }
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === "Home") { e.preventDefault(); goTo(1); }
+    else if (e.key === "End") { e.preventDefault(); goTo(total); }
+    else if (e.key.toLowerCase() === "o") { e.preventDefault(); openModal("overviewModal"); }
+    else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFullscreen(); }
+    else if (e.key.toLowerCase() === "t") { e.preventDefault(); toggleTimer(); }
+    else if (e.key.toLowerCase() === "l") { e.preventDefault(); applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); }
+    else if (e.key === "?") { e.preventDefault(); openModal("helpModal"); }
+    else if (e.key === "Escape") { closeAllModals(); document.body.classList.remove("sidebar-open"); }
+  });
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const text = btn.dataset.copy;
+    try { await navigator.clipboard.writeText(text); } catch (err) {
+      const a = document.createElement("textarea"); a.value = text; a.style.position = "fixed"; a.style.opacity = "0";
+      document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) {} a.remove();
+    }
+    const orig = btn.textContent;
+    btn.textContent = "Copiado ✔";
+    btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove("copied"); }, 1400);
+  });
+
+  const stage = $("#stage");
+  let tx = null, ty = null;
+  stage.addEventListener("touchstart", (e) => { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
+  stage.addEventListener("touchend", (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) goTo(current + 1); else goTo(current - 1); }
+    tx = null; ty = null;
+  }, { passive: true });
+
+  const confettiBtn = $("#confettiBtn");
+  if (confettiBtn) confettiBtn.addEventListener("click", () => {
+    const layer = document.createElement("div"); layer.className = "confetti-layer";
+    const colors = ["#34d399", "#a3e635", "#22d3ee", "#fcd34d", "#fb7185", "#a78bfa"];
+    for (let i = 0; i < 80; i += 1) {
+      const p = document.createElement("span"); p.className = "confetti";
+      p.style.left = Math.random() * 100 + "vw"; p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.6) + "s"; p.style.animationDuration = (2.4 + Math.random() * 1.8) + "s";
+      layer.appendChild(p);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 4800);
+  });
+
+  renderCmd("");
+  const hashMatch = location.hash.match(/slide-(\d+)/);
+  goTo(hashMatch ? Number(hashMatch[1]) : 1, { instant: true, silent: true });
+})();
+
+
+(function () {
+  const { $, $$, esc } = window._ecoUtils;
+
+  const rubric = [
+    { pts: 3, name: "Diseño de interfaces gráficas y usabilidad", tag: "React 19 · Cámara móvil", slide: 9, evidence: "SPA React 19 Glassmorphism, drag & drop, cámara en vivo con recorte guiado, SwitchCamera, Ctrl+V, haz óptico, typewriter, fix ResultCard.tsx y 5 tests frontend." },
+    { pts: 4, name: "Funcionamiento y lógica de negocio", tag: "FastAPI · lifespan · 6 reglas", slide: 10, evidence: "8 rutas REST, precarga lifespan en arranque, 6 validaciones HTTP 400/413 (MIME, extensión, magic bytes, dimensiones, Base64), normalize_category y 53 pruebas Python." },
+    { pts: 4, name: "Implementación e integración del modelo de IA", tag: "ResNet-50 Drive + TTA", slide: 12, evidence: "5 archivos oficiales de Google Drive integrados (training_args.bin + label_mapping.json completo), TTA de 3 vistas, 5 experimentos e interpretación de logits." },
+    { pts: 3, name: "Configuración y construcción de la imagen Docker", tag: "CPU-only + HEALTHCHECK", slide: 15, evidence: "Dockerfile con requirements-docker.txt (PyTorch CPU-only sin 2.5 GB CUDA), variables ECOCLASIFICA_*, HEALTHCHECK nativo y .dockerignore." },
+    { pts: 3, name: "Ejecución del contenedor y portabilidad", tag: "Docker CLI + Compose + Hub", slide: 16, evidence: "Imagen pública yury1289/ecoclasifica:latest, Compose con start_period=40s y Guía CLI interactiva para operar 100% por consola sin GUI." },
+    { pts: 1, name: "Documentación y repositorio GitHub", tag: "SCRUM + docs/ + 9 ramas", slide: 18, evidence: "Centro documental en docs/ (SCRUM, Product Backlog, 3 Wireframes SVG, Experimentación, Comparativas, Mejoras, PDF y 2 decks HTML) + 9 ramas trazables." },
+    { pts: 2, name: "Sustentación técnica y demostración en vivo", tag: "Demo CLI + Equipo DEV", slide: 22, evidence: "Participación estructurada de los 5 integrantes, demo en tiempo real por comandos Docker y banco de respuestas técnicas." }
+  ];
+  $("#rubricList").innerHTML = rubric.map((r, i) => `<details class="rubric reveal" style="--d:${i}"><summary><span class="badge green">${r.pts} pts</span><span>${esc(r.name)}</span><svg class="ico ico-sm chev"><use href="#i-chev"/></svg></summary><div class="rubric-body"><p>${esc(r.evidence)}</p><div class="row"><button class="btn btn-sm" data-go="${r.slide}">Ir a diapositiva <svg class="ico ico-sm"><use href="#i-right"/></svg></button><span class="chip">${esc(r.tag)}</span></div></div></details>`).join("");
+  $("#scorecard").innerHTML = rubric.map((r) => `<div class="score-row"><span class="sr-check">✓</span><span class="sr-name">${esc(r.name)}</span><span class="sr-pts">${r.pts} pts</span></div>`).join("") + '<div class="score-row"><span class="sr-check">★</span><span class="sr-name" style="font-weight:800">Total</span><span class="sr-pts">20 / 20</span></div>';
+
+  const arch = {
+    client: { title: "Cliente · React 19 + Cámara Móvil", tag: "Presentación", body: "SPA compilada por Vite en frontend/dist/ y servida en /ui. Incluye sondeo a /health (serverReady) y captura con marco guía.", files: ["App.tsx: getUserMedia, SwitchCamera, recorte cuadrado y Ctrl+V.", "ResultCard.tsx: categoría, confianza, 6 barras, typewriter y fix de URL de error.", "apiConfig.ts: Axios con baseURL relativo ('') y timeout 15s.", "tests/classification.test.mjs: 5 pruebas TDD + ATDD."] },
+    api: { title: "FastAPI + lifespan · puerto 8000", tag: "Borde", body: "Concentra los 8 endpoints, precarga ResNet-50 en lifespan antes de abrir el puerto y ejecuta las 6 validaciones de seguridad.", files: ["lifespan: warm-up con WARMUP_IMAGE_SIZE=(224,224).", "GET /health, /classes, /ui, /docs, /redoc.", "POST /classify, /predict, /classify/base64.", "test_fastapi.py + test_atdd_acceptance.py."] },
+    domain: { title: "Dominio · Inferencia TTA (3 vistas)", tag: "Lógica", body: "model.py aplica Test-Time Augmentation promediando original RGB, espejo horizontal y realce de nitidez/contraste.", files: ["_build_tta_images(): 3 vistas con TTA_SHARPNESS_FACTOR=1.25.", "_MODEL_CACHE: singleton en RAM (0.21s por inferencia).", "preprocess.py: @lru_cache del AutoImageProcessor.", "postprocess.py: normalize_category() inglés → español."] },
+    artifacts: { title: "Artefactos · Modelo Drive + dist/", tag: "Datos", body: "Los 5 archivos oficiales del entrenamiento en Google Drive viajan dentro de la imagen Docker.", files: ["model.safetensors (94.3 MB) · SHA-256 verificado.", "label_mapping.json (518 B) con label_names_es UTF-8.", "training_args.bin (5.2 KB): epochs=5, lr=5e-5, seed=42.", "frontend/dist/: bundle index-CBO5VdO_.js."] },
+    infra: { title: "Infraestructura · Docker CPU-only + Compose", tag: "Entrega", body: "Optimizada con requirements-docker.txt para excluir ~2.5 GB de paquetes CUDA y añadir HEALTHCHECK nativo.", files: ["Dockerfile: python:3.11-slim + requirements-docker.txt + HEALTHCHECK.", "docker-compose.yml: puerto configurable y start_period=40s.", "Docker Hub: yury1289/ecoclasifica:latest.", "Guia_Docker_CLI_Exposicion.html (100% comandos)."] },
+    quality: { title: "Calidad · CI/CD + 58 Pruebas + SCRUM", tag: "Transversal", body: "GitHub Actions corre Python 3.10/3.11 + Node 22 + coverage real + flake8 (0 errores).", files: [".github/workflows/ci.yml + .coveragerc actualizado.", "53 pruebas Python (TDD + ATDD + TTA) + 5 pruebas Frontend.", "docs/SCRUM_PROYECTO_ECOCLASIFICA.md + docs/wireframes/*.svg."] }
+  };
+  const archDetail = $("#archDetail");
+  function renderArch(key) {
+    const a = arch[key];
+    $$("[data-arch]").forEach((b) => b.classList.toggle("active", b.dataset.arch === key));
+    archDetail.innerHTML = `<div class="between mb-1"><div><div class="card-kicker">${esc(a.tag)}</div><h3 class="mb-0">${esc(a.title)}</h3></div><span class="badge green">EcoClasifica</span></div><p class="small muted">${esc(a.body)}</p><div class="card-kicker mt-2 mb-1">Evidencia</div><ul class="list check tight">${a.files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
+  }
+  $$("[data-arch]").forEach((b) => b.addEventListener("click", () => renderArch(b.dataset.arch)));
+  renderArch("client");
+
+  const stackItems = [
+    { name: "React", ver: "19.3.1", cat: "frontend" }, { name: "TypeScript", ver: "~6.0.3", cat: "frontend" },
+    { name: "Vite", ver: "8.3.8", cat: "frontend" }, { name: "Tailwind CSS", ver: "4.3.5", cat: "frontend" },
+    { name: "TanStack Query", ver: "5.107.1", cat: "frontend" }, { name: "Axios", ver: "1.21.1", cat: "frontend" },
+    { name: "lucide-react", ver: "1.72.0", cat: "frontend" }, { name: "Python", ver: "3.11-slim", cat: "backend" },
+    { name: "FastAPI", ver: ">=0.100", cat: "backend" }, { name: "Uvicorn", ver: ">=0.22", cat: "backend" },
+    { name: "python-multipart", ver: ">=0.0.6", cat: "backend" }, { name: "Pillow", ver: ">=10.0", cat: "backend" },
+    { name: "PyTorch CPU (Docker)", ver: ">=2.0+cpu", cat: "ia" }, { name: "Torchvision CPU", ver: ">=0.15+cpu", cat: "ia" },
+    { name: "Transformers", ver: ">=4.35", cat: "ia" }, { name: "Safetensors", ver: "94.3 MB", cat: "ia" },
+    { name: "scikit-learn", ver: ">=1.3", cat: "ia" }, { name: "NumPy", ver: ">=1.24", cat: "ia" },
+    { name: "Docker Engine", ver: "CLI + Compose", cat: "devops" }, { name: "Docker Hub", ver: "yury1289/ecoclasifica", cat: "devops" },
+    { name: "GitHub Actions", ver: "Py 3.10/11 + Node 22", cat: "devops" }, { name: "unittest (TDD+ATDD)", ver: "53 tests", cat: "testing" },
+    { name: "node:test (Frontend)", ver: "5 tests", cat: "testing" }, { name: "coverage", ver: "fail-under 60", cat: "testing" },
+    { name: "flake8", ver: "0 errores", cat: "testing" }, { name: "SCRUM", ver: "4 Sprints · 68 SP", cat: "devops" }
+  ];
+  function renderStack(filter) {
+    const f = filter || "all";
+    const items = f === "all" ? stackItems : stackItems.filter((s) => s.cat === f);
+    $("#stackGrid").innerHTML = items.map((s) => `<div class="stack-item"><span class="name">${esc(s.name)}</span><span class="ver">${esc(s.ver)}</span></div>`).join("");
+    $("#stackCount").textContent = items.length + " componentes";
+    $$("#stackFilters button").forEach((b) => b.classList.toggle("active", b.dataset.filter === f));
+  }
+  $$("#stackFilters button").forEach((b) => b.addEventListener("click", () => renderStack(b.dataset.filter)));
+  renderStack("all");
+
+  const mockSamples = [
+    { label: "Botella plástica", cat: "Plástico", conf: 82.4, rec: "RECICLABLE — Revisa el código 1-7, enjuaga y deposita en el contenedor amarillo.", bars: [["Plástico", 82], ["Vidrio", 7], ["Metal", 4], ["Cartón", 3], ["Papel", 2], ["Basura", 2]] },
+    { label: "Botella de vidrio", cat: "Vidrio", conf: 88.0, rec: "RECICLABLE — Enjuaga y retira tapas metálicas; deposita en el contenedor verde.", bars: [["Vidrio", 88], ["Metal", 4], ["Plástico", 3], ["Papel", 2], ["Cartón", 2], ["Basura", 1]] },
+    { label: "Lata de aluminio", cat: "Metal", conf: 94.0, rec: "RECICLABLE — Enjuaga latas y enlatados; deposita en el contenedor amarillo.", bars: [["Metal", 94], ["Plástico", 3], ["Vidrio", 1], ["Papel", 1], ["Cartón", 0], ["Basura", 1]] },
+    { label: "Caja de cartón", cat: "Cartón", conf: 90.0, rec: "RECICLABLE — Aplana las cajas y retira cintas; deposita en el contenedor azul.", bars: [["Cartón", 90], ["Papel", 4], ["Plástico", 2], ["Metal", 2], ["Vidrio", 1], ["Basura", 1]] }
+  ];
+  const mockBox = $("#mockSamples");
+  mockBox.innerHTML = mockSamples.map((s, i) => `<button class="mock-chip" data-sample="${i}">${esc(s.label)}</button>`).join("");
+  let mockT = null;
+  mockBox.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-sample]"); if (!btn) return;
+    const s = mockSamples[Number(btn.dataset.sample)];
+    $$(".mock-chip", mockBox).forEach((b) => b.classList.toggle("active", b === btn));
+    if (mockT) clearTimeout(mockT);
+    $("#mockCat").textContent = "Analizando TTA..."; $("#mockConf").textContent = "Promediando 3 vistas en ResNet-50...";
+    $("#mockBars").innerHTML = ""; $("#mockScan").classList.add("on"); $("#mockDrop").classList.add("is-scanning");
+    mockT = setTimeout(() => {
+      $("#mockCat").textContent = s.cat; $("#mockConf").textContent = "Confianza " + s.conf.toFixed(2) + "%";
+      $("#mockBars").innerHTML = s.bars.map((b) => `<div class="mock-bar-row"><span>${esc(b[0])}</span><div class="mock-bar"><i style="width:${b[1]}%"></i></div><span>${b[1]}%</span></div>`).join("");
+      $("#mockRec").textContent = s.rec; $("#mockScan").classList.remove("on"); $("#mockDrop").classList.remove("is-scanning");
+    }, 800);
+  });
+
+  const endpoints = [
+    { id: "health", method: "GET", path: "/health", codes: "200 OK", desc: "Estado del servicio, modelo_afinado_disponible y uptime. Consultado automáticamente por Docker HEALTHCHECK y la UI.", resp: '{\n  "status": "ok",\n  "servicio": "EcoClasifica API",\n  "version": "1.0.0",\n  "modelo_afinado_disponible": true,\n  "uptime_seconds": 14.2\n}' },
+    { id: "classes", method: "GET", path: "/classes", codes: "200 OK", desc: "Catálogo oficial de las 6 categorías con emoji y consejo ecológico.", resp: '{\n  "total_clases": 6,\n  "clases": [\n    { "id": 0, "categoria": "Cartón", "emoji": "📦", "consejo": "Dobla y aplana..." }\n  ]\n}' },
+    { id: "classify", method: "POST", path: "/classify", codes: "200 / 400 / 413", desc: "Recibe archivo multipart/form-data (campo file), aplica 6 validaciones y ejecuta TTA de 3 vistas.", req: 'curl.exe -X POST -F "file=@residuo.jpg" http://localhost:8000/classify', resp: '{\n  "error": false,\n  "categoria": "Plástico",\n  "confianza": 0.824,\n  "modelo_afinado": true\n}' },
+    { id: "base64", method: "POST", path: "/classify/base64", codes: "200 / 400 / 413", desc: "Clasificación mediante JSON con cadena base64 validada estrictamente.", req: '{ "image_base64": "data:image/png;base64,..." }', resp: '{ "error": false, "categoria": "Vidrio", "confianza": 0.88 }' },
+    { id: "ui", method: "GET", path: "/ui", codes: "200 OK", desc: "Sirve la SPA compilada de React (frontend/dist/index.html) en el mismo puerto 8000.", resp: "FileResponse(frontend/dist/index.html)" },
+    { id: "docs", method: "GET", path: "/docs", codes: "200 OK", desc: "Documentación interactiva OpenAPI Swagger generada por FastAPI.", resp: "OpenAPI 3.0 · Swagger UI" }
+  ];
+  $("#epList").innerHTML = endpoints.map((e, i) => `<button class="ep-btn ${i === 0 ? "active" : ""}" data-ep="${e.id}"><span class="method ${e.method.toLowerCase()}">${e.method}</span><span class="ep-path">${esc(e.path)}</span></button>`).join("");
+  function renderEp(id) {
+    const e = endpoints.find((x) => x.id === id) || endpoints[0];
+    $$(".ep-btn", $("#epList")).forEach((b) => b.classList.toggle("active", b.dataset.ep === e.id));
+    $("#epDetail").innerHTML = `<div class="between"><div class="row"><span class="method ${e.method.toLowerCase()}">${e.method}</span><span class="mono" style="font-size:12px">${esc(e.path)}</span></div><span class="status ok">${esc(e.codes)}</span></div><p class="small muted mt-1">${esc(e.desc)}</p>${e.req ? `<div class="card-kicker mt-2">Request</div><div class="code" style="margin-top:5px"><pre>${esc(e.req)}</pre></div>` : ""}<div class="card-kicker mt-2">Response</div><div class="code" style="margin-top:5px"><pre>${esc(e.resp)}</pre></div>`;
+  }
+  $("#epList").addEventListener("click", (e) => { const b = e.target.closest("[data-ep]"); if (b) renderEp(b.dataset.ep); });
+  renderEp("health");
+
+  const validations = [
+    { id: "empty", title: "Archivo vacío (0 B)", rule: "len(contenido) == 0 -> HTTP 400", http: "400 Bad Request", detail: '{ "detail": "El archivo enviado está vacío." }', test: "test_classify_rejects_empty_file / ATDD-03" },
+    { id: "size", title: "Exceso > 10 MB", rule: "TAMANO_MAXIMO_BYTES = 10 * 1024 * 1024 -> HTTP 413", http: "413 Payload Too Large", detail: '{ "detail": "El archivo supera el tamaño máximo permitido de 10.0 MB." }', test: "test_classify_rejects_oversized_file / ATDD-03" },
+    { id: "mime", title: "MIME & Extensión", rule: "JPEG, PNG, WEBP, BMP únicamente", http: "400 Bad Request", detail: '{ "detail": "Extensión o tipo MIME de archivo no permitido." }', test: "test_classify_rejects_invalid_extension" },
+    { id: "magic", title: "Magic Bytes Pillow", rule: "Image.open(BytesIO).verify() anti-spoofing", http: "400 Bad Request", detail: '{ "detail": "No se pudo decodificar el archivo como imagen válida." }', test: "test_classify_rejects_spoofed_file_content / ATDD-03" },
+    { id: "dims", title: "Resolución 10–8192 px", rule: "DIMENSION_MINIMA=(10,10) · DIMENSION_MAXIMA=(8192,8192)", http: "400 Bad Request", detail: '{ "detail": "Las dimensiones son inferiores al mínimo de 10x10 px." }', test: "test_classify_rejects_sub_minimum_dimensions" },
+    { id: "base64", title: "Base64 + Regla <128px", rule: "base64.b64decode(validate=True) + LOW_RESOLUTION_THRESHOLD=128", http: "400 / Ajuste 0.8", detail: 'Decodificación estricta + penalización *0.8 en imágenes <128 px', test: "ATDD-02 / ATDD-05 (100% cobertura)" }
+  ];
+  $("#simList").innerHTML = validations.map((v, i) => `<button class="sim-btn ${i === 0 ? "active" : ""}" data-sim="${v.id}"><span class="num">${i + 1}</span><span>${esc(v.title)}</span></button>`).join("");
+  function renderSim(id) {
+    const v = validations.find((x) => x.id === id) || validations[0];
+    $$(".sim-btn", $("#simList")).forEach((b) => b.classList.toggle("active", b.dataset.sim === v.id));
+    $("#simDetail").innerHTML = `<div class="between"><div><div class="card-kicker">Condición</div><h3 class="mb-0">${esc(v.title)}</h3></div><span class="status bad">${esc(v.http)}</span></div><div class="card-kicker mt-2">Regla</div><div class="code" style="margin-top:5px"><pre>${esc(v.rule)}</pre></div><div class="card-kicker mt-2">Respuesta</div><div class="code" style="margin-top:5px"><pre>${esc(v.detail)}</pre></div><div class="callout mt-2"><svg class="ico"><use href="#i-check"/></svg><div>Prueba: <span class="mono">${esc(v.test)}</span></div></div>`;
+  }
+  $("#simList").addEventListener("click", (e) => { const b = e.target.closest("[data-sim]"); if (b) renderSim(b.dataset.sim); });
+  renderSim("empty");
+
+  const dockerSteps = [
+    { name: "FROM python:3.11-slim", short: "base", why: "Imagen Debian ligera con Python 3.11.", code: "FROM python:3.11-slim" },
+    { name: "ENV variables", short: "env", why: "Logs sin buffer y rutas /app/models y /app/frontend/dist.", code: "ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \\\n    ECOCLASIFICA_MODEL_PATH=/app/models/ecoclasifica-resnet50 \\\n    ECOCLASIFICA_FRONTEND_DIST=/app/frontend/dist" },
+    { name: "RUN apt-get libgl1", short: "apt", why: "Librerías gráficas nativas requeridas por Pillow/Torchvision.", code: "RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*" },
+    { name: "COPY requirements-docker.txt", short: "CPU-only", why: "Usa PyTorch CPU (--extra-index-url .../whl/cpu) evitando ~2.5 GB de paquetes CUDA.", code: "COPY requirements-docker.txt .\nRUN pip install --no-cache-dir -r requirements-docker.txt" },
+    { name: "COPY src/ + dist/ + models/", short: "app+IA", why: "Empaqueta API, SPA React compilada y los 5 archivos del modelo Drive.", code: "COPY src/ ./src/\nCOPY frontend/dist/ ./frontend/dist/\nCOPY models/ecoclasifica-resnet50/ ./models/ecoclasifica-resnet50/" },
+    { name: "HEALTHCHECK + CMD uvicorn", short: "8000", why: "Monitoreo nativo cada 30s (start-period=40s) y servidor ASGI en 0.0.0.0:8000.", code: 'EXPOSE 8000\nHEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \\\n    CMD python -c "import urllib.request; urllib.request.urlopen(\'http://localhost:8000/health\')"\nCMD ["uvicorn", "src.fastapi_app:app", "--host", "0.0.0.0", "--port", "8000"]' }
+  ];
+  $("#dockerSteps").innerHTML = dockerSteps.map((s, i) => `<button class="ex-btn ${i === 0 ? "active" : ""}" data-dstep="${i}"><span>${esc(s.name)}</span><small>${esc(s.short)}</small></button>`).join("");
+  function renderDocker(i) {
+    const s = dockerSteps[Number(i)] || dockerSteps[0];
+    $$(".ex-btn", $("#dockerSteps")).forEach((b) => b.classList.toggle("active", Number(b.dataset.dstep) === Number(i)));
+    $("#dockerDetail").innerHTML = `<div class="between mb-1"><div><div class="card-kicker">Capa ${Number(i)+1}/${dockerSteps.length}</div><h3 class="mb-0">${esc(s.name)}</h3></div><span class="badge green">${esc(s.short)}</span></div><p class="small muted">${esc(s.why)}</p><div class="code mt-1"><div class="code-head"><span>Dockerfile</span></div><pre>${esc(s.code)}</pre></div>`;
+  }
+  $("#dockerSteps").addEventListener("click", (e) => { const b = e.target.closest("[data-dstep]"); if (b) renderDocker(b.dataset.dstep); });
+  renderDocker(0);
+
+  const branches = {
+    camara: { name: "feature/camara-movil", date: "2026-11-27", author: "Benjamin Salazar", badge: "PBI-07 · PR #6", purpose: "Cámara móvil en vivo con recorte guiado, SwitchCamera, polling /health, precarga lifespan y TTA de 3 vistas en src/model.py.", files: ["frontend/src/App.tsx", "src/fastapi_app.py (lifespan)", "src/model.py (_build_tta_images)"] },
+    docker: { name: "feature/semana15-despliegue-docker", date: "2026-11-26", author: "Yury Llanos", badge: "PBI-06 · PR #5", purpose: "Contenerización Docker + Compose, montaje de /ui, Dockerfile, docker-compose.yml y publicación en Docker Hub.", files: ["Dockerfile, docker-compose.yml, .dockerignore", "README.md y presentaciones HTML"] },
+    main: { name: "main (Producción)", date: "2026-12-03", author: "Equipo DEV", badge: "Troncal", purpose: "Consolida los PRs aprobados, modelo oficial Drive, Dockerfile CPU-only, SCRUM, ATDD y centro documental docs/.", files: ["Todo el código integrado y verificado"] },
+    frontend: { name: "feature/frontend-ui", date: "2026-11-12", author: "Benjamin Salazar", badge: "PBI-05 · PR #3/#4", purpose: "SPA React 19 + Tailwind CSS v4 Glassmorphism, haz óptico y pegado Ctrl+V.", files: ["frontend/src/*", "iniciar.bat"] },
+    devops: { name: "feature/devops-ci-cd", date: "2026-11-05", author: "Bryan Cahuana", badge: "PBI-04", purpose: "GitHub Actions (ci.yml), refactorización Clean Code sin magic numbers y tests TDD.", files: [".github/workflows/ci.yml", ".coveragerc", "run_*.bat"] },
+    develop: { name: "develop", date: "2026-11-05", author: "Bryan Cahuana · Jerson Baca", badge: "Integración QA", purpose: "Rama de pre-producción para validar TDD y lint antes de main.", files: ["tests/test_ecoclasifica.py", "src/ecoclasifica.py"] },
+    optim: { name: "feature/optimizacion-backend", date: "2026-11-05", author: "Yury Llanos", badge: "PBI-03 · PR #2", purpose: "Validaciones estrictas de magic bytes, 10 MB (413) y limpieza PEP8 flake8.", files: ["src/fastapi_app.py", "tests/test_fastapi.py"] },
+    backend: { name: "feature/backend-fastapi", date: "2026-11-05", author: "Yury Llanos", badge: "PBI-02", purpose: "Creación inicial de la API REST FastAPI, Swagger /docs y contratos Pydantic.", files: ["src/fastapi_app.py", "src/routes.py"] },
+    master: { name: "master", date: "2026-10-29", author: "Marco Bonifacio", badge: "PBI-01 · Base IA", purpose: "Fundación del proyecto: preparación de datos, entrenamiento ResNet-50 y cobertura inicial.", files: ["preparar_datos.py", "training/*", "src/model.py"] }
+  };
+  const branchOrder = ["camara", "docker", "main", "frontend", "devops", "develop", "optim", "backend", "master"];
+  $("#branchList").innerHTML = branchOrder.map((k, i) => `<button class="ex-btn ${i===0?"active":""}" data-branch="${k}"><span>${esc(branches[k].name)}</span><small>${esc(branches[k].badge)}</small></button>`).join("");
+  function renderBranch(k) {
+    const b = branches[k] || branches.camara;
+    $$(".ex-btn", $("#branchList")).forEach((x) => x.classList.toggle("active", x.dataset.branch === k));
+    $("#branchDetail").innerHTML = `<div class="between"><div><div class="card-kicker">${esc(b.badge)}</div><h3 class="mono" style="font-size:13px">${esc(b.name)}</h3></div><span class="chip">${esc(b.date)}</span></div><div class="chip mt-1">${esc(b.author)}</div><p class="small muted mt-1">${esc(b.purpose)}</p><div class="card-kicker mt-2">Archivos clave</div><ul class="list check tight mt-1">${b.files.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
+  }
+  $("#branchList").addEventListener("click", (e) => { const b = e.target.closest("[data-branch]"); if (b) renderBranch(b.dataset.branch); });
+  renderBranch("camara");
+
+  const folders = {
+    docs: { title: "docs/ · Centro Documental Completo", count: "12+ archivos", desc: "Centraliza SCRUM, PBIs, 3 wireframes SVG, Experimentación, Comparativas, Mejoras, PDF y 2 decks HTML.", files: [{ name: "README.md", role: "Índice maestro de lectura." }, { name: "SCRUM_PROYECTO_ECOCLASIFICA.md", role: "Roles, 4 Sprints, 68 SP, Burndown, ceremonias." }, { name: "PRODUCT_BACKLOG_Y_GESTION.md", role: "PBI-01..07, DoD y Sostenibilidad." }, { name: "wireframes/wf_01..03.svg", role: "3 wireframes vectoriales." }, { name: "EXPERIMENTACION_Y_METRICAS_IA.md", role: "5 experimentos + auditoría Drive." }, { name: "JUSTIFICACION_TECNOLOGICA_Y_ALTERNATIVAS.md", role: "Cuadros comparativos vs alternativas." }, { name: "MEJORAS_Y_OBSERVACIONES_DOCENTE.md", role: "Trazabilidad de las 9 mejoras." }, { name: "Guia_Docker_CLI_Exposicion.html", role: "Guía Docker 100% por comandos." }] },
+    src: { title: "src/ · Backend, API y Motor IA", count: "8 módulos", desc: "FastAPI, lifespan, TTA, preprocesamiento, postprocesamiento y reglas limpias.", files: [{ name: "fastapi_app.py", role: "Lifespan, 6 validaciones, 8 rutas y /ui." }, { name: "model.py", role: "EcoClasificaModel, _MODEL_CACHE y TTA 3 vistas." }, { name: "preprocess.py", role: "@lru_cache AutoImageProcessor." }, { name: "postprocess.py", role: "normalize_category y consejos." }] },
+    frontend: { title: "frontend/ · React 19 + Cámara + Tests", count: "src + dist + tests", desc: "SPA compilada y suite de pruebas con node:test.", files: [{ name: "src/App.tsx", role: "Cámara móvil guiada, SwitchCamera y Ctrl+V." }, { name: "ResultCard.tsx", role: "Desglose 6 clases, typewriter y fix de error." }, { name: "tests/classification.test.mjs", role: "5 pruebas TDD y ATDD." }, { name: "dist/", role: "Bundle servido en /ui." }] },
+    models: { title: "models/ecoclasifica-resnet50/ · Drive", count: "5 archivos", desc: "Vinculados desde Google Drive (1v9zZShmKc6Dfl13cTGgOZC4fCWb2Fxu7).", files: [{ name: "model.safetensors", role: "94.3 MB · SHA-256 verificado." }, { name: "label_mapping.json", role: "518 B · con label_names_es UTF-8." }, { name: "training_args.bin", role: "5.2 KB · parámetros reales de entrenamiento." }, { name: "config.json + preprocessor", role: "Arquitectura 6 clases e ImageNet." }] },
+    tests: { title: "tests/ · Suites TDD y ATDD", count: "53 pruebas", desc: "Pruebas unitarias y escenarios Given/When/Then.", files: [{ name: "test_atdd_acceptance.py", role: "5 escenarios ATDD por PBI." }, { name: "test_model.py", role: "Incluye TestModelTTA." }, { name: "test_fastapi.py", role: "17 tests de rutas y rechazos 400/413." }, { name: "test_ecoclasifica / postprocess", role: "Reglas de negocio y formateo." }] },
+    docker: { title: "Raíz · Docker CPU-only y Config", count: "8 archivos", desc: "Contenerización ligera y configuración del repositorio.", files: [{ name: "requirements-docker.txt", role: "PyTorch CPU-only sin CUDA." }, { name: "Dockerfile", role: "Con HEALTHCHECK nativo (:8000)." }, { name: "docker-compose.yml", role: "start_period: 40s y puerto configurable." }, { name: ".coveragerc + .dockerignore", role: "Cobertura real y build limpio." }] }
+  };
+  const fOrder = ["docs", "src", "frontend", "models", "tests", "docker"];
+  $("#folderList").innerHTML = fOrder.map((k, i) => `<button class="ex-btn ${i===0?"active":""}" data-folder="${k}"><span>${esc(folders[k].title.split(" · ")[0])}</span><small>${esc(folders[k].count)}</small></button>`).join("");
+  function renderFolder(k) {
+    const f = folders[k] || folders.docs;
+    $$(".ex-btn", $("#folderList")).forEach((b) => b.classList.toggle("active", b.dataset.folder === k));
+    $("#folderDetail").innerHTML = `<div class="between mb-1"><div><div class="card-kicker">Contenido</div><h3 class="mb-0">${esc(f.title)}</h3></div><span class="badge green">${esc(f.count)}</span></div><p class="small muted">${esc(f.desc)}</p><div class="grid g2 mt-1" style="gap:6px">${f.files.map((x) => `<div class="card soft" style="padding:8px"><div class="mono small" style="color:var(--accent)">${esc(x.name)}</div><div class="small muted">${esc(x.role)}</div></div>`).join("")}</div>`;
+  }
+  $("#folderList").addEventListener("click", (e) => { const b = e.target.closest("[data-folder]"); if (b) renderFolder(b.dataset.folder); });
+  renderFolder("docs");
+})();
+
+</script>
+</body>
+</html>

@@ -36,6 +36,8 @@ ROUND_DECIMALS: int = 4
 DEFAULT_IMAGE_SIZE: int = 224
 CONFIDENCE_THRESHOLD: float = 0.60
 MAX_BATCH_SIZE: int = 32
+TTA_SHARPNESS_FACTOR: float = 1.25
+TTA_CONTRAST_FACTOR: float = 1.10
 
 
 class EcoClasificaModel:
@@ -135,8 +137,8 @@ class EcoClasificaModel:
         img_flipped = ImageOps.mirror(img_rgb)
 
         # Vista 3: realce suave de nitidez y contraste para bordes de plástico transparente/blanco
-        img_enhanced = ImageEnhance.Sharpness(img_rgb).enhance(1.25)
-        img_enhanced = ImageEnhance.Contrast(img_enhanced).enhance(1.10)
+        img_enhanced = ImageEnhance.Sharpness(img_rgb).enhance(TTA_SHARPNESS_FACTOR)
+        img_enhanced = ImageEnhance.Contrast(img_enhanced).enhance(TTA_CONTRAST_FACTOR)
 
         return [img_rgb, img_flipped, img_enhanced]
 

@@ -1,8 +1,9 @@
 """
 training/evaluate.py — Script de evaluación para EcoClasifica.
 
-Evalúa el modelo fine-tuned sobre el split de test del dataset
-TrashBusters/combinedd y genera métricas detalladas, reporte de
+Evalúa el modelo fine-tuned sobre el split de test del dataset configurado en
+training/config.json (imagefolder / TrashNet 2,527 imágenes, tras evaluar
+inicialmente TrashBusters/combinedd) y genera métricas detalladas, reporte de
 clasificación y matriz de confusión.
 
 Uso:

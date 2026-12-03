@@ -6,7 +6,7 @@ services:
     image: ${DOCKER_IMAGE:-yury1289/ecoclasifica:latest}
     container_name: ecoclasifica
     ports:
-      - "8000:8000"
+      - "${HOST_PORT:-8000}:8000"
     environment:
       - ECOCLASIFICA_MODEL_PATH=/app/models/ecoclasifica-resnet50
       - ECOCLASIFICA_FRONTEND_DIST=/app/frontend/dist
@@ -15,7 +15,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 40s
     restart: unless-stopped
 
 

@@ -12,9 +12,9 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Dependencias Python (capa cacheable)
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Dependencias Python optimizadas para CPU en producción (capa cacheable)
+COPY requirements-docker.txt .
+RUN pip install --no-cache-dir -r requirements-docker.txt
 
 # Código fuente
 COPY src/ ./src/
@@ -26,5 +26,8 @@ COPY frontend/dist/ ./frontend/dist/
 COPY models/ecoclasifica-resnet50/ ./models/ecoclasifica-resnet50/
 
 EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
 
 CMD ["uvicorn", "src.fastapi_app:app", "--host", "0.0.0.0", "--port", "8000"]

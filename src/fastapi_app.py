@@ -58,6 +58,8 @@ TAMANO_MAXIMO_BYTES: int = 10 * 1024 * 1024          # 10 Megabytes
 TAMANO_MAXIMO_BASE64_CHARS: int = 15 * 1024 * 1024  # ~15 MB de cadena base64
 DIMENSION_MINIMA: Tuple[int, int] = (10, 10)         # 10x10 píxeles
 DIMENSION_MAXIMA: Tuple[int, int] = (8192, 8192)     # Protección contra bombas de descompresión
+WARMUP_IMAGE_SIZE: Tuple[int, int] = (224, 224)      # Tamaño de imagen para precarga en arranque
+WARMUP_IMAGE_COLOR: Tuple[int, int, int] = (255, 255, 255)
 
 
 # ==============================================================================
@@ -67,7 +69,7 @@ DIMENSION_MAXIMA: Tuple[int, int] = (8192, 8192)     # Protección contra bombas
 async def lifespan(app: FastAPI):
     """Precarga los pesos del modelo ResNet-50 y ejecuta un warm-up antes de abrir el puerto."""
     logger.info("Precargando pesos de EcoClasifica (ResNet-50) en memoria...")
-    dummy_img = Image.new("RGB", (224, 224), color=(255, 255, 255))
+    dummy_img = Image.new("RGB", WARMUP_IMAGE_SIZE, color=WARMUP_IMAGE_COLOR)
     classify_image_api(dummy_img)
     logger.info("Modelo precargado y caliente. Servidor listo para recibir peticiones.")
     yield
@@ -506,12 +508,6 @@ def classify_base64_image(payload: Base64ClassificationRequest) -> Dict[str, Any
         )
 
     return resultado
-
-
-# Constantes UPPER_CASE (Refactor sin magic numbers)
-DEFAULT_IMAGE_SIZE = 224
-CONFIDENCE_THRESHOLD = 0.60
-MAX_BATCH_SIZE = 32
 
 
 # ==============================================================================

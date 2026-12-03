@@ -1,10 +1,12 @@
-import os, shutil
+import os
+import shutil
+from pathlib import Path
 
+env_raw_data = os.environ.get("ECOCLASIFICA_RAW_DATA")
 possible_roots = [
-    os.path.expanduser('~/Downloads'),
-    os.path.expanduser('~/Descargas'),
-    'C:/Users/benja/Downloads',
-    'C:/Users/benja/Descargas'
+    *( [env_raw_data] if env_raw_data else [] ),
+    str(Path.home() / "Downloads"),
+    str(Path.home() / "Descargas"),
 ]
 
 source_dir = None

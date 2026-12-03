@@ -1,8 +1,9 @@
 """
 training/train.py — Script principal de entrenamiento para EcoClasifica.
 
-Ajuste fino (fine-tuning) de ResNet-50 sobre el dataset TrashBusters/combinedd
-para clasificación de residuos en 6 categorías.
+Ajuste fino (fine-tuning) de ResNet-50 sobre el dataset configurado en
+training/config.json (dataset local imagefolder / TrashNet de 2,527 imágenes,
+tras evaluar inicialmente TrashBusters/combinedd) para 6 categorías de residuos.
 
 Uso:
     python training/train.py

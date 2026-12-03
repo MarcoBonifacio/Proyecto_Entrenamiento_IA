@@ -67,15 +67,15 @@ flowchart LR
 
 ### Interfaz
 
-SPA en React con diseño *Glassmorphism*: subir archivo, arrastrar y soltar, cámara y pegado con `Ctrl + V`, escáner animado, barra de inferencia y recomendación con efecto *typewriter*. En Docker, la API sirve el build de `frontend/dist` y la interfaz queda en `http://localhost:8000/ui`.
+SPA en React 19 + TypeScript + Tailwind CSS v4 con diseño *Glassmorphism*: subir archivo, arrastrar y soltar, **cámara móvil en vivo con cambio frontal/trasera y marco de recorte guiado**, pegado rápido con `Ctrl + V`, sondeo de disponibilidad en `/health`, escáner animado, barra de inferencia y recomendación con efecto *typewriter*. En Docker y en producción, la API sirve el build de `frontend/dist` y la interfaz queda en `http://localhost:8000/ui`.
 
 ### Flujo de inferencia
 
-1. El cliente envía la imagen a `POST /classify`.
-2. La API valida el archivo y lo convierte a RGB.
-3. El preprocesamiento redimensiona a 224×224 y normaliza con media/desviación de ImageNet.
-4. El modelo ResNet-50 afinado calcula los *logits* y se aplica *softmax*.
-5. El post-proceso devuelve categoría, confianza, emoji, recomendación y las probabilidades de las 6 clases.
+1. Al arrancar el servidor (`lifespan` en `src/fastapi_app.py`), se precargan los pesos de ResNet-50 en memoria con un *warm-up* para evitar latencia en la primera petición.
+2. El cliente envía la imagen a `POST /classify`.
+3. La API valida el archivo (tamaño, MIME, extensión, *magic bytes* y resolución) y lo convierte a RGB.
+4. Para entradas `PIL.Image` en producción, `EcoClasificaModel` aplica **Test-Time Augmentation (TTA)** generando 3 vistas complementarias (original RGB, espejo horizontal y realce suave de nitidez/contraste) y promedia las probabilidades *softmax*; para rutas/arreglos usa `load_and_preprocess_image()` con el `AutoImageProcessor` cacheado (`224×224`, normalización ImageNet).
+5. El post-proceso (`normalize_category`) normaliza inglés/español y devuelve categoría, confianza, emoji, recomendación y las probabilidades ordenadas de las 6 clases.
 
 Ejemplo de respuesta:
 
@@ -104,7 +104,7 @@ En el contenedor se fijan a `/app/models/ecoclasifica-resnet50` y `/app/frontend
 
 ## 3. Componente de IA
 
-- **Modelo:** ResNet-50 (`microsoft/resnet-50`, preentrenado en ImageNet-1k) **fine-tuned** sobre TrashNet (2 527 imágenes, partición 80/20) con *transfer learning* durante 5 épocas en CPU.
+- **Modelo:** ResNet-50 (`microsoft/resnet-50`, preentrenado en ImageNet-1k) **fine-tuned** en CPU sobre **TrashNet** (2 527 imágenes, partición 80/20, tras evaluar inicialmente `TrashBusters/combinedd`) durante 5 épocas, complementado con **TTA de 3 vistas** en inferencia.
 - **Justificación técnica:** ResNet-50 ofrece un buen equilibrio entre precisión y costo de inferencia en CPU; sus conexiones residuales permiten entrenar redes profundas de forma estable, y el *transfer learning* aprovecha características visuales ya aprendidas, lo que es clave con un dataset pequeño.
 - **Entrada:** imagen RGB redimensionada a **224×224** y normalizada (media `[0.485, 0.456, 0.406]`, desviación `[0.229, 0.224, 0.225]`).
 - **Salida:** probabilidades para **6 clases**:
@@ -118,8 +118,8 @@ En el contenedor se fijan a `/app/models/ecoclasifica-resnet50` y `/app/frontend
 | 4 | `plastic` | Plástico |
 | 5 | `trash` | Basura general |
 
-- **Archivos del modelo** (`models/ecoclasifica-resnet50/`): `model.safetensors` (~94.3 MB), `config.json`, `label_mapping.json`, `preprocessor_config.json`.
-- **Gestión de los pesos del modelo (Git vs. Docker Hub):** Para mantener el repositorio Git ligero y evitar superar el límite de archivos pesados de GitHub, la carpeta `models/` está excluida en `.gitignore`. Sin embargo, **los 4 archivos del modelo afinado ya vienen empaquetados dentro de la imagen oficial publicada en Docker Hub (`yury1289/ecoclasifica:latest`)**, por lo que cualquier integrante del equipo o evaluador puede ejecutar el sistema completo con el modelo entrenado sin descargar pesos aparte.
+- **Archivos del modelo** (`models/ecoclasifica-resnet50/`): `model.safetensors` (~94.3 MB), `config.json`, `label_mapping.json`, `preprocessor_config.json` y `training_args.bin`, sincronizados desde el entrenamiento oficial en Google Drive (<https://drive.google.com/drive/folders/1v9zZShmKc6Dfl13cTGgOZC4fCWb2Fxu7>).
+- **Gestión de los pesos del modelo (Git vs. Drive vs. Docker Hub):** Para mantener el repositorio Git ligero y evitar superar el límite de archivos pesados de GitHub, la carpeta `models/` está excluida en `.gitignore`. Sin embargo, **los 5 archivos del modelo afinado ya vienen empaquetados dentro de la imagen oficial publicada en Docker Hub (`yury1289/ecoclasifica:latest`)**, por lo que cualquier integrante del equipo o evaluador puede ejecutar el sistema completo con el modelo entrenado sin descargar pesos aparte.
 - **Métricas actuales (evaluación):** Accuracy ≈ **58.42 %**, F1 macro ≈ **0.4709**.
 
 ### Limitaciones actuales
@@ -147,12 +147,12 @@ El archivo `Dockerfile` empaqueta en una sola unidad portable el backend FastAPI
    - `ECOCLASIFICA_MODEL_PATH=/app/models/ecoclasifica-resnet50`: ruta interna del checkpoint afinado.
    - `ECOCLASIFICA_FRONTEND_DIST=/app/frontend/dist`: ruta interna del build de producción de React servido en `/ui`.
 3. **Dependencias del sistema (`RUN apt-get ...`):** Instala `libgl1` y `libglib2.0-0` (necesarias para Pillow/Torchvision) y limpia la caché de `apt`.
-4. **Dependencias de Python (`COPY requirements.txt .` + `RUN pip install ...`):** Se copian e instalan antes del código fuente para aprovechar la caché de capas de Docker.
+4. **Dependencias de Python CPU-only (`COPY requirements-docker.txt .` + `RUN pip install ...`):** Usa un manifiesto ligero exclusivo de producción con PyTorch CPU (`download.pytorch.org/whl/cpu`) evitando ~2.5 GB de paquetes NVIDIA CUDA innecesarios, y se instala antes del código para aprovechar la caché de capas de Docker.
 5. **Integración de componentes (`COPY`):**
    - `COPY src/ ./src/`: lógica de negocio y API REST FastAPI.
    - `COPY frontend/dist/ ./frontend/dist/`: interfaz gráfica compilada (SPA React + Vite).
-   - `COPY models/ecoclasifica-resnet50/ ./models/ecoclasifica-resnet50/`: pesos entrenados (`model.safetensors`), configuración y mapeo de las 6 clases.
-6. **Puerto y comando de arranque (`EXPOSE 8000` + `CMD`):** Expone el puerto `8000` e inicia el servidor ASGI con `uvicorn src.fastapi_app:app --host 0.0.0.0 --port 8000`.
+   - `COPY models/ecoclasifica-resnet50/ ./models/ecoclasifica-resnet50/`: los 5 archivos del modelo entrenado desde Google Drive.
+6. **Puerto, Healthcheck nativo y comando de arranque (`EXPOSE 8000` + `HEALTHCHECK` + `CMD`):** Expone el puerto `8000`, incluye `HEALTHCHECK` nativo (`start-period=40s`) para `docker ps` y ejecuta `uvicorn src.fastapi_app:app --host 0.0.0.0 --port 8000`.
 
 ### 4.2. Construcción de la imagen Docker
 
@@ -253,11 +253,12 @@ pip install -r requirements.txt
 python -m uvicorn src.fastapi_app:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-- **Frontend en modo desarrollo (Vite):** `cd frontend; npm install; npm run dev` (<http://localhost:5173>).
-- **Pruebas unitarias y estilo:**
+- **Frontend en desarrollo (Vite):** `cd frontend; npm install; npm run dev` (<http://localhost:5173>).
+- **Pruebas TDD, ATDD (Backend), Frontend y Linter:**
   ```powershell
   python -m unittest discover -s tests -p "test_*.py" -v
   python -m flake8 src/ --max-line-length=120
+  cd frontend; npm.cmd test
   ```
 - **Entrenamiento desde cero (opcional):**
   ```powershell
@@ -269,15 +270,31 @@ python -m uvicorn src.fastapi_app:app --host 0.0.0.0 --port 8000 --reload
 
 ```text
 Proyecto_Entrenamiento_IA/
-├── Dockerfile              # Imagen de producción (FastAPI + React build + ResNet-50)
-├── docker-compose.yml      # Orquestación del contenedor en el puerto 8000:8000
-├── .dockerignore           # Exclusión de archivos temporales y pesados en el contexto de build
-├── requirements.txt        # Dependencias de Python (FastAPI, Uvicorn, PyTorch, Transformers, Pillow)
-├── src/                    # Backend y lógica de negocio (fastapi_app.py, routes.py, model.py, preprocess.py, postprocess.py)
-├── frontend/               # SPA en React 19 + TypeScript + Vite (frontend/dist/ = build de producción servido en /ui)
+├── Dockerfile                      # Imagen de producción (FastAPI + React build + ResNet-50)
+├── docker-compose.yml              # Orquestación del contenedor en el puerto 8000:8000
+├── .dockerignore                   # Exclusión de archivos temporales y pesados en el contexto de build
+├── requirements.txt                # Dependencias de Python (FastAPI, Uvicorn, PyTorch, Transformers, Pillow)
+├── src/                            # Backend y lógica de negocio (fastapi_app.py, routes.py, model.py, preprocess.py, postprocess.py, ecoclasifica.py)
+├── frontend/                       # SPA en React 19 + TypeScript + Vite (dist/ en /ui + tests/classification.test.mjs)
 ├── models/ecoclasifica-resnet50/   # Pesos afinados (incluidos en yury1289/ecoclasifica:latest)
-├── training/               # Scripts de entrenamiento y evaluación (train.py, evaluate.py, config.json)
-├── tests/                  # Suite de pruebas unitarias (unittest + TestClient)
-└── .github/workflows/ci.yml # Pipeline CI/CD en GitHub Actions (tests, cobertura >=60% y flake8)
+├── training/                       # Scripts de entrenamiento y evaluación (train.py, evaluate.py, config.json)
+├── tests/                          # Suites TDD y ATDD (test_ecoclasifica.py, test_fastapi.py, test_atdd_acceptance.py, etc.)
+├── docs/                           # Documentación de gestión, wireframes SVG, experimentación, comparativas y mejoras
+└── .github/workflows/ci.yml        # Pipeline CI/CD en GitHub Actions (Python 3.10/3.11 + Node 22 + flake8)
 ```
+
+## 7. Documentación de Sprint Review y Medición de Competencias (`docs/`)
+
+| Documento | Contenido y Competencia / Requisito Cubierto |
+|---|---|
+| [Índice Maestro de Documentación (`docs/README.md`)](docs/README.md) | Guía central de lectura y exposición con todos los documentos, diagramas, wireframes, PDF y presentaciones HTML. |
+| [Marco de Trabajo SCRUM](docs/SCRUM_PROYECTO_ECOCLASIFICA.md) | Roles Scrum, 4 Sprints, estimación Fibonacci (68 SP), Burndown, ceremonias (*Planning, Daily, Review, Retrospective*), DoR y DoD (**Competencia b**). |
+| [Presentación Interactiva Actualizada (HTML)](docs/EcoClasifica_Presentacion_Actualizada.html) | Deck completo de 22 diapositivas actualizado con SCRUM, modelo Drive, TTA, cámara móvil, Docker CPU y pruebas ATDD. |
+| [Guía Práctica Docker por Comandos CLI (HTML)](docs/Guia_Docker_CLI_Exposicion.html) | Guía interactiva de 12 diapositivas para manejar y explicar Docker 100% por terminal (`cmd.exe`/PowerShell) sin Docker Desktop GUI, con guion de 90s, Plan B y 10 preguntas. |
+| [Product Backlog, Gestión y Sostenibilidad](docs/PRODUCT_BACKLOG_Y_GESTION.md) | PBIs (`PBI-01` a `PBI-07`) vinculados a ramas remotas, Historias de Usuario, **Definition of Done (DoD)** y **Sostenibilidad** (Requisitos `a`, `c`, `d`, `e` y Competencia `b`). |
+| [Wireframes de Interfaz (`docs/wireframes/`)](docs/wireframes/wf_01_carga_e_inicio.svg) | Bocetos SVG de las 3 pantallas principales: [Carga e Inicio](docs/wireframes/wf_01_carga_e_inicio.svg), [Cámara Guiada y Escaneo TTA](docs/wireframes/wf_02_camara_guiada_y_escaneo.svg) y [Resultados y Errores](docs/wireframes/wf_03_resultados_y_recomendacion.svg) (Requisito `a`). |
+| [Experimentación y Métricas de IA](docs/EXPERIMENTACION_Y_METRICAS_IA.md) | 5 experimentos (`EXP-01` a `EXP-05`), auditoría de `training_args.bin` del Drive, análisis de logits y [diagrama de experimentos](docs/matriz_confusion_y_experimentos.svg) (Requisito `f` y Competencia `a`). |
+| [Justificación Tecnológica y Alternativas](docs/JUSTIFICACION_TECNOLOGICA_Y_ALTERNATIVAS.md) | Matrices comparativas de ResNet-50, FastAPI, React 19, Docker, Scrum+Gitflow y TDD/ATDD frente a sus alternativas (Requisito `j` y Competencia `c`). |
+| [Observaciones del Docente y Mejoras](docs/MEJORAS_Y_OBSERVACIONES_DOCENTE.md) | Trazabilidad completa de retroalimentaciones recibidas, acciones correctivas y resultados en el incremento final (Requisito `k` y Consideración `f`). |
+| [Manual Técnico Detallado (PDF)](docs/Manual_Tecnico_Detallado_EcoClasifica.pdf) | Manual técnico imprimible consolidado en PDF dentro de `docs/`. |
 

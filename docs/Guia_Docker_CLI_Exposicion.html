@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="EcoClasifica 2.0 - Presentación técnica: React 19, FastAPI, ResNet-50, Docker, Gitflow y rúbrica de 20 puntos." />
+<title>EcoClasifica · Guía Práctica Docker 100% por Comandos CLI</title>
+<style>
+  /* ============================================================
+     EcoClasifica · Deck de sustentación
+     Autocontenido: sin CDN, sin fuentes externas, sin imágenes.
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #04110c;
+    --bg2: #071a12;
+    --bg3: #0a2418;
+    --surface: rgba(9, 32, 22, .72);
+    --surface-2: rgba(255, 255, 255, .045);
+    --surface-3: rgba(255, 255, 255, .075);
+    --border: rgba(134, 239, 172, .14);
+    --border-strong: rgba(134, 239, 172, .28);
+    --text: #ecfff6;
+    --muted: #9bbfae;
+    --muted-2: #6f9483;
+    --accent: #34d399;
+    --accent-2: #a3e635;
+    --accent-3: #22d3ee;
+    --gold: #fcd34d;
+    --warn: #fbbf24;
+    --danger: #fb7185;
+    --violet: #a78bfa;
+    --blue: #60a5fa;
+    --shadow: 0 24px 70px rgba(0, 0, 0, .42);
+    --shadow-sm: 0 10px 28px rgba(0, 0, 0, .26);
+    --radius: 22px;
+    --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: dark;
+  }
+  html[data-theme="light"] {
+    --bg: #eef7f0;
+    --bg2: #f8fcf4;
+    --bg3: #ffffff;
+    --surface: rgba(255, 255, 255, .78);
+    --surface-2: rgba(10, 51, 35, .045);
+    --surface-3: rgba(10, 51, 35, .08);
+    --border: rgba(10, 51, 35, .13);
+    --border-strong: rgba(10, 51, 35, .26);
+    --text: #0a3323;
+    --muted: #476b5b;
+    --muted-2: #698779;
+    --accent: #0f7a54;
+    --accent-2: #4d7c0f;
+    --accent-3: #0e7490;
+    --gold: #b45309;
+    --warn: #b45309;
+    --danger: #be123c;
+    --violet: #6d28d9;
+    --blue: #1d4ed8;
+    --shadow: 0 24px 60px rgba(10, 51, 35, .12);
+    --shadow-sm: 0 10px 24px rgba(10, 51, 35, .08);
+    color-scheme: light;
+  }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(52, 211, 153, .14), transparent 34%),
+      radial-gradient(circle at 88% 12%, rgba(34, 211, 238, .10), transparent 30%),
+      radial-gradient(circle at 50% 100%, rgba(163, 230, 53, .08), transparent 38%),
+      linear-gradient(180deg, transparent, rgba(0, 0, 0, .16));
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .30;
+    background-image:
+      linear-gradient(rgba(134, 239, 172, .045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(134, 239, 172, .045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 72%);
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 72%);
+  }
+  html[data-theme="light"] body::after { opacity: .18; }
+  ::selection { background: rgba(52, 211, 153, .32); color: var(--text); }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  img, svg { max-width: 100%; }
+  .ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+  .ico-sm { width: 15px; height: 15px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  /* ---------- Aurora / orbes ---------- */
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .aurora span {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: .20;
+    animation: floatOrb 20s ease-in-out infinite;
+  }
+  .aurora span:nth-child(1) { width: 36vw; height: 36vw; left: -10vw; top: -8vw; background: #34d399; }
+  .aurora span:nth-child(2) { width: 30vw; height: 30vw; right: -8vw; top: 10vh; background: #22d3ee; animation-delay: -6s; }
+  .aurora span:nth-child(3) { width: 28vw; height: 28vw; left: 36vw; bottom: -14vw; background: #a3e635; animation-delay: -12s; }
+  html[data-theme="light"] .aurora span { opacity: .12; }
+
+  /* ---------- Layout ---------- */
+  .app { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 60;
+    width: 286px; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, rgba(6, 24, 16, .94), rgba(4, 17, 12, .92));
+    border-right: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+  }
+  html[data-theme="light"] .sidebar { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(238, 247, 240, .94)); }
+  .sidebar-head { padding: 20px 16px 14px; border-bottom: 1px solid var(--border); }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #04110c;
+    box-shadow: 0 10px 26px rgba(52, 211, 153, .25);
+  }
+  .brand-mark .ico { width: 25px; height: 25px; stroke-width: 2.2; }
+  .brand-name { font-weight: 850; letter-spacing: -.03em; font-size: 17px; line-height: 1.05; }
+  .brand-sub { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .side-progress { display: flex; align-items: center; gap: 12px; margin-top: 15px; }
+  .ring {
+    --v: 0; --size: 56px; width: var(--size); height: var(--size); border-radius: 50%;
+    background: conic-gradient(var(--accent) calc(var(--v) * 1%), var(--surface-3) 0);
+    display: grid; place-items: center; position: relative; flex: 0 0 auto;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--bg2); border: 1px solid var(--border); }
+  .ring b { position: relative; z-index: 1; font-family: var(--mono); font-size: 12px; }
+  .side-progress-copy b { display: block; font-size: 12px; }
+  .side-progress-copy span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .side-nav { flex: 1; overflow-y: auto; padding: 12px 10px 16px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  .nav-group { margin-bottom: 13px; }
+  .nav-label { font-size: 9px; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; color: var(--muted-2); padding: 0 10px 6px; }
+  .nav-item {
+    width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 9px; margin: 1px 0;
+    border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted);
+    text-align: left; font-size: 12px; font-weight: 600; transition: .2s ease;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { background: linear-gradient(90deg, rgba(52, 211, 153, .16), rgba(52, 211, 153, .04)); border-color: var(--border-strong); color: var(--text); }
+  .nav-num {
+    width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px;
+    background: var(--surface-3); border: 1px solid var(--border); font-family: var(--mono); font-size: 9px; flex: 0 0 auto;
+  }
+  .nav-item.active .nav-num { background: var(--accent); color: #04110c; border-color: transparent; }
+  .nav-item .nav-pts { margin-left: auto; font-size: 9px; color: var(--muted-2); font-family: var(--mono); }
+  .sidebar-foot { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 6px; align-items: center; }
+  .sidebar-foot .btn { flex: 1; }
+  .main { flex: 1; min-width: 0; margin-left: 286px; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ---------- Topbar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px; background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid var(--border); backdrop-filter: blur(18px);
+  }
+  html[data-theme="light"] .topbar { background: rgba(248, 252, 244, .82); }
+  .menu-btn { display: none; }
+  .topbar-title { flex: 1; min-width: 0; }
+  .topbar-kicker { font-size: 9px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .topbar-title h1 { margin: 1px 0 0; font-size: 14px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn {
+    width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); transition: .2s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+  .timer {
+    display: flex; align-items: center; gap: 5px; height: 34px; padding: 0 8px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2);
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .timer b { color: var(--text); font-size: 11px; min-width: 37px; text-align: center; }
+  .timer .icon-btn { width: 22px; height: 22px; border: 0; background: transparent; border-radius: 6px; }
+  .topbar-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--surface-2); }
+  .topbar-progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .35s ease; box-shadow: 0 0 12px rgba(52, 211, 153, .5); }
+
+  /* ---------- Stage / slides ---------- */
+  .stage { flex: 1; padding: clamp(12px, 2vw, 30px); padding-bottom: 94px; }
+  .slide {
+    display: none; position: relative; max-width: 1240px; margin: 0 auto;
+    padding: clamp(18px, 2.6vw, 38px);
+    border: 1px solid var(--border); border-radius: 28px;
+    background:
+      radial-gradient(circle at 100% 0%, rgba(52, 211, 153, .10), transparent 30%),
+      linear-gradient(145deg, var(--surface), rgba(4, 17, 12, .55));
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  html[data-theme="light"] .slide { background: linear-gradient(145deg, rgba(255, 255, 255, .92), rgba(238, 247, 240, .80)); }
+  .slide::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), var(--accent-3), transparent);
+    opacity: .85;
+  }
+  .slide::after {
+    content: attr(data-num); position: absolute; right: 22px; bottom: -18px; z-index: 0;
+    font-family: var(--mono); font-size: clamp(90px, 14vw, 170px); font-weight: 800;
+    letter-spacing: -.08em; line-height: 1; color: var(--text); opacity: .035; pointer-events: none;
+  }
+  .slide.is-active { display: block; animation: slideIn .48s cubic-bezier(.2, .8, .2, 1) both; }
+  .slide > * { position: relative; z-index: 1; }
+  .slide-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .slide-head-main { min-width: 0; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 9.5px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .kicker::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  .slide h2.title { margin: 7px 0 5px; font-size: clamp(22px, 3vw, 36px); line-height: 1.05; letter-spacing: -.035em; }
+  .slide h2.title em { font-style: normal; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .slide .subtitle { margin: 0; max-width: 930px; color: var(--muted); font-size: clamp(12.5px, 1.15vw, 15px); line-height: 1.55; }
+  .slide-tag {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px;
+    border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-2);
+    font-size: 10px; font-weight: 750; color: var(--accent); white-space: nowrap;
+  }
+  .slide-tag .ico { width: 14px; height: 14px; }
+  .notes {
+    display: none; margin-top: 18px; padding: 12px 14px; border-left: 3px solid var(--accent);
+    border-radius: 0 12px 12px 0; background: rgba(52, 211, 153, .075);
+    font-size: 12px; line-height: 1.6; color: var(--muted);
+  }
+  body.notes-on .notes { display: block; }
+  .notes strong { color: var(--text); }
+
+  /* ---------- Utilidades ---------- */
+  .grid { display: grid; gap: 13px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 16px; }
+  .split-wide { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); gap: 16px; }
+  .split-narrow { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: 16px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 11px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .center { text-align: center; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11.5px; line-height: 1.5; }
+  .mono { font-family: var(--mono); }
+  .mt-0 { margin-top: 0; } .mt-1 { margin-top: 8px; } .mt-2 { margin-top: 14px; } .mt-3 { margin-top: 20px; }
+  .mb-0 { margin-bottom: 0; } .mb-1 { margin-bottom: 8px; } .mb-2 { margin-bottom: 14px; }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; transition: transform .22s ease, border-color .22s ease, background .22s ease;
+  }
+  .card:hover { border-color: var(--border-strong); transform: translateY(-2px); background: var(--surface-3); }
+  .card.soft { background: rgba(52, 211, 153, .055); }
+  .card.accent { border-color: var(--border-strong); background: linear-gradient(135deg, rgba(52, 211, 153, .13), rgba(163, 230, 53, .035)); }
+  .card.danger { border-color: rgba(251, 113, 133, .30); background: rgba(251, 113, 133, .07); }
+  .card h3 { margin: 0 0 5px; font-size: 13.5px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .card-icon {
+    width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px;
+    background: var(--surface-3); border: 1px solid var(--border); color: var(--accent); margin-bottom: 9px;
+  }
+  .card-icon .ico { width: 18px; height: 18px; }
+  .card-icon.blue { color: var(--blue); }
+  .card-icon.gold { color: var(--gold); }
+  .card-icon.violet { color: var(--violet); }
+  .card-icon.danger { color: var(--danger); }
+  .card-kicker { font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2); }
+
+  /* ---------- Chips / badges ---------- */
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); font-size: 10.5px; font-weight: 650; color: var(--muted);
+  }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .chip.green { color: var(--accent); border-color: rgba(52, 211, 153, .28); background: rgba(52, 211, 153, .08); }
+  .chip.gold { color: var(--gold); border-color: rgba(252, 211, 77, .26); background: rgba(252, 211, 77, .07); }
+  .chip.blue { color: var(--blue); border-color: rgba(96, 165, 250, .26); background: rgba(96, 165, 250, .07); }
+  .chip.violet { color: var(--violet); border-color: rgba(167, 139, 250, .26); background: rgba(167, 139, 250, .07); }
+  .chip.danger { color: var(--danger); border-color: rgba(251, 113, 133, .26); background: rgba(251, 113, 133, .07); }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 7px; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--surface-3); border: 1px solid var(--border); color: var(--muted); }
+  .badge.green { background: rgba(52, 211, 153, .12); border-color: rgba(52, 211, 153, .28); color: var(--accent); }
+  .badge.gold { background: rgba(252, 211, 77, .10); border-color: rgba(252, 211, 77, .26); color: var(--gold); }
+  .badge.blue { background: rgba(96, 165, 250, .10); border-color: rgba(96, 165, 250, .26); color: var(--blue); }
+  .badge.danger { background: rgba(251, 113, 133, .10); border-color: rgba(251, 113, 133, .26); color: var(--danger); }
+
+  /* ---------- Botones ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 36px; padding: 8px 13px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 11.5px; font-weight: 700;
+    transition: .2s ease; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-3); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    border-color: transparent; color: #04110c;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 26px rgba(52, 211, 153, .22);
+  }
+  .btn-primary:hover { filter: brightness(1.06); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .btn-ghost { background: transparent; }
+  .btn-sm { min-height: 29px; padding: 5px 9px; font-size: 10px; border-radius: 8px; }
+  .btn .ico { width: 15px; height: 15px; }
+  .btn-block { width: 100%; }
+  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); gap: 2px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 9px; border-radius: 7px; font-size: 10.5px; font-weight: 700; }
+  .seg button.active { background: var(--accent); color: #04110c; }
+
+  /* ---------- Listas ---------- */
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .list li { position: relative; padding-left: 17px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .list li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(52, 211, 153, .55); }
+  .list li strong { color: var(--text); }
+  .list.tight li { font-size: 11px; }
+  .list.check li::before { content: "✓"; display: grid; place-items: center; width: 14px; height: 14px; left: 0; top: .1em; border-radius: 50%; background: rgba(52, 211, 153, .14); color: var(--accent); font-size: 9px; font-weight: 900; box-shadow: none; }
+  .list.check li { padding-left: 21px; }
+
+  /* ---------- Métricas / barras ---------- */
+  .metric-value {
+    font-size: clamp(25px, 3vw, 40px); font-weight: 850; letter-spacing: -.055em; line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .metric-label { font-size: 9.5px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); }
+  .metric-note { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+  .bar { height: 8px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); overflow: hidden; }
+  .bar > span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .slide.is-active .bar > span { animation: growBar 1.05s .18s cubic-bezier(.2, .8, .2, 1) both; }
+  .bar.thin { height: 6px; }
+  .bar.gold > span { background: linear-gradient(90deg, var(--gold), var(--accent-2)); }
+  .bar.blue > span { background: linear-gradient(90deg, var(--blue), var(--accent-3)); }
+  .ring.big { --size: 124px; }
+  .ring.big b { font-size: 22px; letter-spacing: -.04em; }
+  .ring.big small { display: block; font-size: 8px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+  .ring.gold { background: conic-gradient(var(--gold) calc(var(--v) * 1%), var(--surface-3) 0); }
+  .ring.blue { background: conic-gradient(var(--blue) calc(var(--v) * 1%), var(--surface-3) 0); }
+  .ring.violet { background: conic-gradient(var(--violet) calc(var(--v) * 1%), var(--surface-3) 0); }
+  .stat-line { display: flex; align-items: baseline; gap: 6px; }
+  .stat-line b { font-size: 22px; font-weight: 850; letter-spacing: -.04em; }
+  .stat-line span { font-size: 10px; color: var(--muted); }
+
+  /* ---------- Código / terminal ---------- */
+  .code { background: #03100a; border: 1px solid rgba(134, 239, 172, .16); border-radius: 12px; overflow: hidden; }
+  html[data-theme="light"] .code { background: #0a2017; border-color: rgba(10, 51, 35, .18); }
+  .code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-bottom: 1px solid rgba(134, 239, 172, .12); background: rgba(255, 255, 255, .035); color: #8db8a1; font-family: var(--mono); font-size: 9.5px; }
+  .code-head .dots { display: flex; gap: 4px; }
+  .code-head .dots i { width: 7px; height: 7px; border-radius: 50%; background: #fb7185; display: block; }
+  .code-head .dots i:nth-child(2) { background: #fcd34d; }
+  .code-head .dots i:nth-child(3) { background: #34d399; }
+  .code pre { margin: 0; padding: 11px 12px; overflow: auto; font-family: var(--mono); font-size: 10.5px; line-height: 1.7; color: #c9f7df; tab-size: 2; }
+  .code pre .k { color: #7dd3fc; } .code pre .s { color: #bef264; } .code pre .c { color: #6f9483; } .code pre .n { color: #fcd34d; } .code pre .o { color: #f0abfc; }
+  .kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3); font-family: var(--mono); font-size: 9.5px; color: var(--text); white-space: nowrap; }
+  .copy { border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); border-radius: 7px; padding: 3px 7px; font-size: 9px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .copy:hover { color: var(--text); border-color: var(--border-strong); }
+  .copy.copied { color: var(--accent); border-color: rgba(52, 211, 153, .4); }
+
+  .term { background: #020c07; border: 1px solid rgba(134, 239, 172, .18); border-radius: 13px; overflow: hidden; }
+  .term-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-bottom: 1px solid rgba(134, 239, 172, .12); background: rgba(255, 255, 255, .035); font-family: var(--mono); font-size: 9.5px; color: #8db8a1; }
+  .term-body { padding: 11px 12px; font-family: var(--mono); font-size: 10.5px; line-height: 1.85; color: #a7f3d0; max-height: 310px; overflow: auto; }
+  .term-line { display: flex; align-items: flex-start; gap: 7px; }
+  .term-line .p { color: var(--accent-2); flex: 0 0 auto; }
+  .term-line .cmd { color: #eafff4; word-break: break-word; }
+  .term-line .ok { color: #6ee7b7; }
+  .term-line .dim { color: #5f8574; }
+  .cursor { display: inline-block; width: 7px; height: 12px; background: var(--accent); animation: blink 1s steps(2) infinite; vertical-align: -2px; }
+
+  /* ---------- Endpoints ---------- */
+  .method { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; padding: 2px 5px; border-radius: 5px; font-family: var(--mono); font-size: 8.5px; font-weight: 850; letter-spacing: .04em; }
+  .method.get { background: rgba(52, 211, 153, .14); color: var(--accent); border: 1px solid rgba(52, 211, 153, .26); }
+  .method.post { background: rgba(96, 165, 250, .14); color: var(--blue); border: 1px solid rgba(96, 165, 250, .26); }
+  .ep-list { display: flex; flex-direction: column; gap: 5px; }
+  .ep-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); text-align: left; font-size: 10.5px; transition: .18s; }
+  .ep-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .ep-btn.active { color: var(--text); border-color: var(--border-strong); background: linear-gradient(90deg, rgba(52, 211, 153, .14), transparent); }
+  .ep-path { font-family: var(--mono); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ep-detail { min-height: 260px; }
+  .status { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 9px; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); }
+  .status.ok { color: var(--accent); border-color: rgba(52, 211, 153, .3); background: rgba(52, 211, 153, .06); }
+  .status.bad { color: var(--danger); border-color: rgba(251, 113, 133, .3); background: rgba(251, 113, 133, .06); }
+
+  /* ---------- Formularios simulados ---------- */
+  .sim-list { display: flex; flex-direction: column; gap: 6px; }
+  .sim-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 10.5px; font-weight: 650; text-align: left; transition: .18s; }
+  .sim-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .sim-btn.active { color: var(--text); border-color: rgba(251, 113, 133, .38); background: rgba(251, 113, 133, .08); }
+  .sim-btn .num { width: 19px; height: 19px; border-radius: 6px; display: grid; place-items: center; background: var(--surface-3); border: 1px solid var(--border); font-family: var(--mono); font-size: 8.5px; color: var(--muted); flex: 0 0 auto; }
+  .sim-btn.active .num { background: var(--danger); color: #fff; border-color: transparent; }
+
+  /* ---------- Exploradores (ramas / carpetas) ---------- */
+  .ex-list { display: flex; flex-direction: column; gap: 5px; }
+  .ex-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); text-align: left; font-size: 10.5px; font-weight: 650; transition: .18s; }
+  .ex-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .ex-btn.active { color: var(--text); border-color: var(--border-strong); background: linear-gradient(90deg, rgba(52, 211, 153, .14), transparent); }
+  .ex-btn small { font-family: var(--mono); font-size: 8.5px; color: var(--muted-2); }
+  .ex-detail { min-height: 240px; }
+  .branch-flow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 9.5px; color: var(--muted-2); }
+  .branch-flow .bf { padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); font-family: var(--mono); font-size: 9px; color: var(--muted); }
+  .branch-flow .arr { color: var(--accent); }
+
+  /* ---------- Stack / versiones ---------- */
+  .stack-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .stack-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); font-size: 10.5px; transition: .18s; }
+  .stack-item:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .stack-item .name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stack-item .ver { font-family: var(--mono); font-size: 8.5px; color: var(--accent); background: rgba(52, 211, 153, .08); border: 1px solid rgba(52, 211, 153, .2); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+  .stack-item.hidden { display: none; }
+
+  /* ---------- Mock UI ---------- */
+  .mock { position: relative; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .5); padding: 13px; overflow: hidden; background: linear-gradient(135deg, rgba(247, 244, 213, .92), rgba(222, 235, 208, .84)); color: #0a3323; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 18px 40px rgba(0, 0, 0, .2); }
+  .mock::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 10% 10%, rgba(131, 153, 88, .28), transparent 35%), radial-gradient(circle at 90% 90%, rgba(10, 51, 35, .14), transparent 40%); pointer-events: none; }
+  .mock-head { position: relative; display: flex; align-items: center; gap: 8px; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid rgba(10, 51, 35, .16); }
+  .mock-logo { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #0a3323; color: #f7f4d5; }
+  .mock-logo .ico { width: 16px; height: 16px; }
+  .mock-title { font-weight: 850; font-size: 13px; letter-spacing: -.02em; line-height: 1; }
+  .mock-sub { font-size: 8px; color: rgba(10, 51, 35, .66); margin-top: 2px; }
+  .mock-grid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mock-drop { position: relative; border: 1.5px dashed rgba(10, 51, 35, .28); border-radius: 13px; padding: 10px; display: flex; flex-direction: column; gap: 8px; justify-content: space-between; overflow: hidden; background: rgba(255, 255, 255, .28); min-height: 188px; }
+  .mock-drop-title { font-size: 10px; font-weight: 800; }
+  .mock-samples { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mock-chip { border: 1px solid rgba(10, 51, 35, .20); background: rgba(255, 255, 255, .55); color: #0a3323; border-radius: 999px; padding: 3px 7px; font-size: 8.5px; font-weight: 700; transition: .15s; }
+  .mock-chip:hover, .mock-chip.active { background: #0a3323; color: #f7f4d5; border-color: #0a3323; }
+  .mock-placeholder { display: grid; place-items: center; gap: 5px; color: rgba(10, 51, 35, .62); text-align: center; font-size: 8.5px; padding: 8px 0; }
+  .mock-placeholder .ico { width: 26px; height: 26px; opacity: .55; }
+  .mock-scan { position: absolute; left: 0; right: 0; top: 12%; height: 2px; opacity: 0; background: linear-gradient(90deg, transparent, #d9f99d, transparent); box-shadow: 0 0 16px 3px rgba(131, 153, 88, .9); }
+  .mock-scan.on { opacity: 1; animation: scanBeam 1.05s linear infinite; }
+  .mock-result { border-radius: 13px; border: 1px solid rgba(10, 51, 35, .16); background: rgba(255, 255, 255, .45); padding: 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 188px; }
+  .mock-result-kicker { font-size: 7.5px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; color: #5a7350; }
+  .mock-cat { font-size: 16px; font-weight: 850; letter-spacing: -.03em; line-height: 1; }
+  .mock-conf { font-size: 8.5px; color: rgba(10, 51, 35, .72); }
+  .mock-bars { display: flex; flex-direction: column; gap: 3px; }
+  .mock-bar-row { display: flex; align-items: center; gap: 4px; font-size: 7.5px; color: rgba(10, 51, 35, .82); }
+  .mock-bar-row span:first-child { width: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mock-bar { flex: 1; height: 4px; border-radius: 99px; background: rgba(10, 51, 35, .12); overflow: hidden; }
+  .mock-bar i { display: block; height: 100%; border-radius: 99px; background: #839958; }
+  .mock-rec { font-size: 8px; line-height: 1.35; color: rgba(10, 51, 35, .82); }
+  .mock-empty { color: rgba(10, 51, 35, .48); font-size: 9px; text-align: center; margin: auto 0; }
+
+  /* ---------- Rúbrica ---------- */
+  .rubric-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; align-items: start; }
+  details.rubric { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; transition: .2s; }
+  details.rubric[open] { border-color: var(--border-strong); background: var(--surface-3); }
+  details.rubric summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 9px; padding: 9px 10px; }
+  details.rubric summary::-webkit-details-marker { display: none; }
+  details.rubric summary .rp { margin-left: auto; font-family: var(--mono); font-size: 9px; color: var(--accent); border: 1px solid rgba(52, 211, 153, .26); background: rgba(52, 211, 153, .08); border-radius: 6px; padding: 2px 5px; white-space: nowrap; }
+  details.rubric summary .chev { transition: transform .2s; color: var(--muted-2); }
+  details.rubric[open] summary .chev { transform: rotate(180deg); }
+  .rubric-body { padding: 0 10px 10px; border-top: 1px solid var(--border); margin-top: 0; padding-top: 9px; }
+  .rubric-body p { margin: 0 0 7px; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+  .rubric-body .row { gap: 5px; }
+  .score-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .score-row:last-child { border-bottom: 0; }
+  .score-row .sr-name { flex: 1; font-size: 10.5px; font-weight: 650; }
+  .score-row .sr-pts { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+  .score-row .sr-check { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: rgba(52, 211, 153, .14); color: var(--accent); font-size: 9px; font-weight: 900; }
+
+  /* ---------- Miembros / timeline ---------- */
+  .member { position: relative; overflow: hidden; }
+  .member::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mc, var(--accent)); }
+  .avatar { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--mc, var(--accent)), rgba(255, 255, 255, .18)); color: #04110c; font-weight: 900; font-size: 12px; letter-spacing: -.02em; }
+  .member-name { font-size: 12px; font-weight: 800; letter-spacing: -.01em; }
+  .member-role { font-size: 9px; color: var(--muted); margin-top: 1px; }
+  .timeline { position: relative; padding-left: 18px; }
+  .timeline::before { content: ""; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 2px; background: linear-gradient(var(--accent), var(--accent-3)); opacity: .5; }
+  .tl-item { position: relative; padding: 0 0 14px 13px; }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-item::before { content: ""; position: absolute; left: -17px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--bg2), 0 0 14px var(--accent); }
+  .tl-time { font-family: var(--mono); font-size: 8.5px; color: var(--accent); letter-spacing: .05em; }
+  .tl-title { font-size: 11.5px; font-weight: 750; margin-top: 1px; }
+  .tl-desc { font-size: 10px; color: var(--muted); line-height: 1.45; margin-top: 1px; }
+
+  /* ---------- Callouts ---------- */
+  .callout { display: flex; gap: 10px; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border-strong); background: rgba(52, 211, 153, .07); font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .callout .ico { color: var(--accent); margin-top: 1px; }
+  .callout strong { color: var(--text); }
+  .callout.gold { border-color: rgba(252, 211, 77, .25); background: rgba(252, 211, 77, .06); }
+  .callout.gold .ico { color: var(--gold); }
+  .callout.danger { border-color: rgba(251, 113, 133, .25); background: rgba(251, 113, 133, .06); }
+  .callout.danger .ico { color: var(--danger); }
+
+  /* ---------- Portada ---------- */
+  .cover { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 26px; align-items: center; min-height: 460px; }
+  .cover-title { margin: 8px 0 3px; font-size: clamp(44px, 7.6vw, 92px); line-height: .90; letter-spacing: -.07em; font-weight: 900; }
+  .cover-title span { background: linear-gradient(135deg, var(--accent), var(--accent-2) 55%, var(--accent-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .cover-sub { margin: 12px 0 0; max-width: 650px; color: var(--muted); font-size: clamp(13px, 1.35vw, 16px); line-height: 1.55; }
+  .cover-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+  .cover-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 20px; max-width: 600px; }
+  .cover-stats > div { padding: 9px 10px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); }
+  .cover-stats b { display: block; font-size: 18px; font-weight: 850; letter-spacing: -.04em; color: var(--accent); line-height: 1; }
+  .cover-stats span { display: block; font-size: 8.5px; color: var(--muted); margin-top: 3px; }
+  .cover-team { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; padding-top: 13px; border-top: 1px solid var(--border); font-size: 9.5px; color: var(--muted-2); }
+  .cover-team b { color: var(--muted); }
+  .orbit { position: relative; width: min(370px, 74vw); aspect-ratio: 1; margin: 0 auto; filter: drop-shadow(0 0 34px rgba(52, 211, 153, .14)); }
+  .orbit-ring { position: absolute; border: 1px dashed var(--border-strong); border-radius: 50%; inset: 6%; animation: spin 26s linear infinite; }
+  .orbit-ring.r2 { inset: 19%; animation-direction: reverse; animation-duration: 18s; border-style: solid; opacity: .55; }
+  .orbit-ring.r3 { inset: 33%; animation-duration: 13s; opacity: .4; }
+  .orbit-core { position: absolute; inset: 36%; border-radius: 50%; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 35% 30%, rgba(52, 211, 153, .5), rgba(10, 51, 35, .92)); border: 1px solid var(--border-strong); box-shadow: 0 0 50px rgba(52, 211, 153, .25), inset 0 0 30px rgba(52, 211, 153, .18); }
+  .orbit-core b { display: block; font-size: 12px; letter-spacing: -.02em; }
+  .orbit-core span { display: block; font-size: 7px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin-top: 2px; }
+  .node { position: absolute; display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border-strong); font-size: 9px; font-weight: 750; backdrop-filter: blur(8px); box-shadow: var(--shadow-sm); white-space: nowrap; }
+  .node .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .node.n1 { top: 1%; left: 50%; transform: translateX(-50%); }
+  .node.n2 { top: 50%; right: -2%; transform: translateY(-50%); }
+  .node.n3 { bottom: 1%; left: 50%; transform: translateX(-50%); }
+  .node.n4 { top: 50%; left: -4%; transform: translateY(-50%); }
+  .orbit-hint { position: absolute; inset: auto 0 -7%; text-align: center; font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2); }
+
+  /* ---------- Varios ---------- */
+  .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .kpi { padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); text-align: center; }
+  .kpi b { display: block; font-size: 23px; font-weight: 850; letter-spacing: -.05em; color: var(--accent); line-height: 1; }
+  .kpi span { display: block; font-size: 9px; color: var(--muted); margin-top: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 9px; color: var(--muted); }
+  .legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+  .tree { font-family: var(--mono); font-size: 10px; line-height: 1.7; color: var(--muted); white-space: pre-wrap; }
+  .tree b { color: var(--accent); }
+  .tree em { color: var(--muted-2); font-style: normal; }
+  .flow-h { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .flow-h .step { padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-2); font-size: 9.5px; font-weight: 650; }
+  .flow-h .arr { color: var(--accent); font-size: 12px; }
+  .qa { display: flex; flex-direction: column; gap: 6px; }
+  .qa details { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+  .qa summary { cursor: pointer; list-style: none; padding: 8px 10px; font-size: 10.5px; font-weight: 700; display: flex; gap: 7px; align-items: flex-start; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::before { content: "?"; color: var(--accent); font-size: 9px; margin-top: 1px; }
+  .qa .qa-a { padding: 0 10px 9px 25px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .qa details[open] { border-color: var(--border-strong); }
+
+  /* ---------- Bottom bar ---------- */
+  .bottombar { position: fixed; left: 286px; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 18px; background: color-mix(in srgb, var(--bg) 82%, transparent); border-top: 1px solid var(--border); backdrop-filter: blur(16px); }
+  html[data-theme="light"] .bottombar { background: rgba(248, 252, 244, .86); }
+  .bottom-hint { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 9px; color: var(--muted-2); }
+  .bottom-nav { display: flex; align-items: center; gap: 5px; }
+  .slide-count { font-family: var(--mono); font-size: 10px; color: var(--muted); padding: 0 7px; }
+  .slide-count b { color: var(--text); }
+
+  /* ---------- Modales ---------- */
+  .modal { position: fixed; inset: 0; z-index: 200; display: none; place-items: center; padding: 18px; background: rgba(2, 12, 8, .72); backdrop-filter: blur(12px); }
+  .modal.open { display: grid; animation: fadeIn .18s ease both; }
+  .modal-card { width: min(920px, 100%); max-height: 86vh; overflow: auto; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--bg2); box-shadow: var(--shadow); padding: 18px; }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+  .modal-head h3 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+  .modal-head p { margin: 3px 0 0; font-size: 10.5px; color: var(--muted); }
+  .overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .overview-item { display: flex; gap: 8px; align-items: flex-start; text-align: left; padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); transition: .18s; }
+  .overview-item:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+  .overview-item .num { font-family: var(--mono); font-size: 9px; color: var(--accent); width: 20px; flex: 0 0 auto; }
+  .overview-item .t { font-size: 10px; font-weight: 650; line-height: 1.35; }
+  .search-box { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: 11px; background: var(--surface-2); margin-bottom: 10px; }
+  .search-box input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 12px; }
+  .search-box .ico { color: var(--muted); }
+  .cmd-list { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow: auto; }
+  .cmd-item { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); text-align: left; font-size: 11px; }
+  .cmd-item:hover, .cmd-item.sel { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .cmd-item .n { font-family: var(--mono); font-size: 9px; color: var(--accent); width: 20px; }
+  .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .shortcut { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 10px; color: var(--muted); }
+  .shortcut b { color: var(--text); font-weight: 650; }
+
+  /* ---------- Confetti ---------- */
+  .confetti-layer { position: fixed; inset: 0; z-index: 300; pointer-events: none; overflow: hidden; }
+  .confetti { position: absolute; top: -12vh; width: 8px; height: 13px; border-radius: 2px; animation: fall linear forwards; }
+
+  .card.active { border-color: var(--border-strong); background: linear-gradient(135deg, rgba(52, 211, 153, .16), rgba(163, 230, 53, .04)); box-shadow: 0 0 0 1px rgba(52, 211, 153, .10), 0 12px 30px rgba(0, 0, 0, .16); }
+  .icon-btn.active { color: var(--accent); border-color: var(--border-strong); background: rgba(52, 211, 153, .12); }
+  .mock-drop.is-scanning { border-color: rgba(10, 51, 35, .55); }
+
+  /* ---------- Animaciones ---------- */
+  @keyframes slideIn { from { transform: translateY(14px) scale(.995); } to { transform: translateY(0) scale(1); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { transform: translateY(10px); } to { transform: translateY(0); } }
+  .slide.is-active .reveal { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--d, 0) * 65ms); }
+  @keyframes growBar { from { width: 0; } to { width: var(--w, 0%); } }
+  @keyframes floatOrb { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(3vw, 3vh, 0) scale(1.08); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes scanBeam { 0% { top: 9%; } 50% { top: 88%; } 100% { top: 9%; } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes fall { to { transform: translateY(118vh) rotate(760deg); opacity: .15; } }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1120px) {
+    .sidebar { transform: translateX(-102%); box-shadow: var(--shadow); }
+    body.sidebar-open .sidebar { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .bottombar { left: 0; }
+    .menu-btn { display: grid; }
+    .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .split, .split-wide, .split-narrow { grid-template-columns: 1fr; }
+    .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cover { grid-template-columns: 1fr; min-height: auto; }
+    .cover-visual { order: -1; max-width: 330px; margin: 0 auto; }
+    .orbit { width: min(300px, 72vw); }
+    .rubric-list { grid-template-columns: 1fr; }
+    .stack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .topbar { padding: 7px 10px; }
+    .topbar-actions .hide-sm { display: none; }
+    .timer { display: none; }
+    .stage { padding: 9px 9px 88px; }
+    .slide { border-radius: 20px; padding: 15px; }
+    .slide-head { flex-direction: column; gap: 8px; }
+    .slide-tag { align-self: flex-start; }
+    .g2, .g3, .g4, .g5 { grid-template-columns: 1fr; }
+    .cover-stats { grid-template-columns: repeat(2, 1fr); }
+    .cover-team { font-size: 8.5px; }
+    .cover-copy { min-width: 0; }
+    .cover-sub { max-width: 100%; font-size: 13px; }
+    .kicker { display: flex; flex-wrap: wrap; line-height: 1.4; max-width: 100%; }
+    .cover-title { font-size: clamp(38px, 15vw, 58px); }
+    .cover-visual { max-width: 300px; }
+    .orbit { width: min(260px, 70vw); }
+    .node { font-size: 8px; padding: 4px 6px; }
+    .node.n2 { right: 0; }
+    .node.n4 { left: 0; }
+    .bottombar { padding: 6px 9px; }
+    .bottom-hint { display: none; }
+    .mock-grid { grid-template-columns: 1fr; }
+    .stack-grid { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .shortcuts { grid-template-columns: 1fr; }
+    .cover-title { font-size: clamp(40px, 14vw, 64px); }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  }
+
+  /* ---------- Impresión ---------- */
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #fff !important; color: #0a3323 !important; }
+    body::before, body::after, .aurora, .sidebar, .topbar, .bottombar, .modal, .confetti-layer { display: none !important; }
+    .main { margin: 0 !important; }
+    .stage { padding: 0 !important; }
+    .slide { display: block !important; page-break-after: always; break-after: page; box-shadow: none !important; border: 1px solid #cfe3d5 !important; background: #fff !important; color: #0a3323 !important; margin: 0 0 8mm; max-width: none; }
+    .slide::after { display: none; }
+    .slide .subtitle, .slide .muted, .slide .card p, .slide .list li { color: #476b5b !important; }
+    .notes { display: none !important; }
+  }
+</style>
+
+<style>
+  details.qa { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; transition: border-color .18s; }
+  details.qa[open] { border-color: var(--border-strong); background: var(--surface); }
+  details.qa summary { cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  details.qa summary::-webkit-details-marker { display: none; }
+  details.qa p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+  .say-box { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
+  .say-box b { color: var(--accent); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M8 6h5a3 3 0 0 1 3 3v7"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7h.01M7 16h.01"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h5a4 4 0 0 1 4 4v5"/><path d="m15 12 3 3 3-3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></symbol>
+</svg>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Navegación de diapositivas">
+    <div class="sidebar-head">
+      <div class="brand">
+        <div class="brand-mark"><svg class="ico"><use href="#i-leaf"/></svg></div>
+        <div>
+          <div class="brand-name">EcoClasifica <span style="font-size:10px;color:var(--accent)">3.0</span></div>
+          <div class="brand-sub">Guía Docker 100% CLI</div>
+        </div>
+      </div>
+      <div class="side-progress">
+        <div class="ring" id="sideRing" style="--v:5"><b id="sideRingText">1/12</b></div>
+        <div class="side-progress-copy">
+          <b>Avance del deck</b>
+          <span>12 diapositivas · Sin GUI</span>
+        </div>
+      </div>
+    </div>
+    <nav class="side-nav" id="sideNav">
+
+      <div class="nav-group">
+        <div class="nav-label">01 · Fundamentos y Motor</div>
+        <button class="nav-item active" data-nav="1"><span class="nav-num">01</span><span>Portada: Docker 100% CLI</span></button>
+        <button class="nav-item" data-nav="2"><span class="nav-num">02</span><span>Conceptos clave (Docente)</span></button>
+        <button class="nav-item" data-nav="3"><span class="nav-num">03</span><span>Verificar Docker por CLI</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">02 · Build y Run por Comandos</div>
+        <button class="nav-item" data-nav="4"><span class="nav-num">04</span><span>docker build y Dockerfile</span></button>
+        <button class="nav-item" data-nav="5"><span class="nav-num">05</span><span>docker run (cada flag)</span></button>
+        <button class="nav-item" data-nav="6"><span class="nav-num">06</span><span>Logs, Health, Stats, Exec</span></button>
+        <button class="nav-item" data-nav="7"><span class="nav-num">07</span><span>Ciclo de vida y limpieza</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">03 · Compose y Docker Hub</div>
+        <button class="nav-item" data-nav="8"><span class="nav-num">08</span><span>Docker Compose por CLI</span></button>
+        <button class="nav-item" data-nav="9"><span class="nav-num">09</span><span>Docker Hub (push / pull)</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">04 · Exposición en Vivo</div>
+        <button class="nav-item" data-nav="10"><span class="nav-num">10</span><span>Guion demo en 90 segundos</span></button>
+        <button class="nav-item" data-nav="11"><span class="nav-num">11</span><span>Plan B de emergencias</span></button>
+        <button class="nav-item" data-nav="12"><span class="nav-num">12</span><span>10 Preguntas del Profesor</span></button>
+      </div>
+
+    </nav>
+    <div class="sidebar-foot">
+      <button class="btn btn-sm" id="themeBtn" title="Cambiar tema (L)"><svg class="ico ico-sm"><use href="#i-moon"/></svg><span>Tema</span></button>
+      <button class="btn btn-sm" id="helpBtn" title="Atajos (?)"><svg class="ico ico-sm"><use href="#i-note"/></svg><span>Ayuda</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <div class="topbar-title">
+        <div class="topbar-kicker" id="topbarKicker">Inicio</div>
+        <h1 id="topbarTitle">Portada</h1>
+      </div>
+      <div class="topbar-actions">
+        <div class="timer" title="Cronómetro de exposición (T)">
+          <svg class="ico ico-sm"><use href="#i-clock"/></svg>
+          <b id="timerDisplay">00:00</b>
+          <button class="icon-btn" id="timerToggle" aria-label="Iniciar o pausar cronómetro"><svg class="ico ico-sm"><use href="#i-play"/></svg></button>
+          <button class="icon-btn" id="timerReset" aria-label="Reiniciar cronómetro"><svg class="ico ico-sm"><use href="#i-reset"/></svg></button>
+        </div>
+        <button class="icon-btn hide-sm" id="searchBtn" title="Buscar diapositiva (Ctrl+K)"><svg class="ico"><use href="#i-search"/></svg></button>
+        <button class="icon-btn hide-sm" id="overviewBtn" title="Vista general (O)"><svg class="ico"><use href="#i-grid"/></svg></button>
+        <button class="icon-btn" id="fullBtn" title="Pantalla completa (F)"><svg class="ico"><use href="#i-expand"/></svg></button>
+      </div>
+      <div class="topbar-progress"><span id="topbarProgress"></span></div>
+    </header>
+
+    <div class="stage" id="stage">
+
+      <!-- SLIDE 01 -->
+      <section class="slide is-active" data-slide="1" data-num="01" data-title="Portada: Docker 100% CLI" data-group="Fundamentos y Motor">
+        <div class="cover">
+          <div class="cover-copy">
+            <div class="kicker reveal" style="--d:0">EcoClasifica · Guía Práctica de Exposición</div>
+            <h1 class="cover-title reveal" style="--d:1">Docker <span>100% CLI</span></h1>
+            <p class="cover-sub reveal" style="--d:2">Cómo construir, ejecutar, monitorear, explicar y demostrar el contenedor de EcoClasifica usando únicamente comandos en <strong>PowerShell / cmd.exe</strong>, sin tocar la interfaz gráfica de Docker Desktop.</p>
+            <div class="cover-badges reveal" style="--d:3">
+              <span class="chip green"><span class="dot"></span>Cero Docker Desktop GUI</span>
+              <span class="chip blue">Imagen CPU-only + HEALTHCHECK</span>
+              <span class="chip gold">yury1289/ecoclasifica:latest</span>
+            </div>
+            <div class="hero-actions reveal" style="--d:4">
+              <button class="btn btn-primary" data-go="10">Ir al Guion de 90s <svg class="ico"><use href="#i-play"/></svg></button>
+              <button class="btn" data-go="2">Conceptos clave <svg class="ico"><use href="#i-book"/></svg></button>
+              <button class="btn btn-ghost" data-go="12">10 Preguntas Docente <svg class="ico"><use href="#i-note"/></svg></button>
+            </div>
+          </div>
+          <div class="cover-visual reveal" style="--d:2">
+            <div class="term" style="width:100%;max-width:460px">
+              <div class="term-head"><span>Flujo maestro de exposición</span><button class="copy" data-copy="docker compose up -d&#10;docker ps&#10;docker logs -n 15 ecoclasifica">Copiar</button></div>
+              <div class="term-body">
+                <div class="term-line"><span class="p">$</span><span class="cmd">docker compose up -d</span></div>
+                <div class="term-line"><span class="p">$</span><span class="cmd">docker ps</span><span class="ok"># Up ... (healthy)</span></div>
+                <div class="term-line"><span class="p">$</span><span class="cmd">docker logs -n 15 ecoclasifica</span></div>
+                <div class="term-line"><span class="p">$</span><span class="cmd">curl.exe http://localhost:8000/health</span></div>
+                <div class="term-line"><span class="p">$</span><span class="cmd">start http://localhost:8000/ui</span><span class="cursor"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="say-box mt-2"><b>Qué aclarar al iniciar:</b> "Profesor, Docker Desktop únicamente provee el daemon en segundo plano; toda la construcción, orquestación, verificación de salud y logs los manejamos directamente desde la terminal."</div>
+      </section>
+
+      <!-- SLIDE 02 -->
+      <section class="slide" data-slide="2" data-num="02" data-title="Conceptos clave (Docente)" data-group="Fundamentos y Motor">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Base teórica para responder preguntas</div>
+            <h2 class="title"><em>Dockerfile</em> vs. <em>Imagen</em> vs. <em>Contenedor</em> vs. <em>Registry</em></h2>
+            <p class="subtitle">Haz clic en cada concepto para ver su analogía clara, cómo se ve en EcoClasifica y qué decirle al docente.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-layers"/></svg>Arquitectura Docker</div>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Conceptos</div><div class="ex-list" id="conceptList"></div></div>
+          <div class="card accent" id="conceptDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 03 -->
+      <section class="slide" data-slide="3" data-num="03" data-title="Verificar Docker por CLI" data-group="Fundamentos y Motor">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Paso 1 antes de exponer</div>
+            <h2 class="title">Comprobar motor, imágenes y contenedores <em>por terminal</em></h2>
+            <p class="subtitle">Comandos rápidos para demostrar que el daemon responde y revisar qué hay en la máquina.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-term"/></svg>Diagnóstico CLI</div>
+        </div>
+        <div class="grid g2">
+          <div class="code">
+            <div class="code-head"><span>Verificación inicial</span><button class="copy" data-copy="docker --version&#10;docker compose version&#10;docker info --format '{{.ServerVersion}} ({{.OSType}}/{{.Architecture}})'&#10;docker images&#10;docker ps -a">Copiar</button></div>
+            <pre>docker --version
+docker compose version
+docker info --format "{{.ServerVersion}} ({{.OSType}}/{{.Architecture}})"
+docker images
+docker ps -a</pre>
+          </div>
+          <div class="stack">
+            <div class="card"><h3>¿Qué explica cada comando?</h3><ul class="list check tight">
+              <li><span class="mono">docker --version</span> y <span class="mono">docker compose version</span>: confirman CLI y Compose v2.</li>
+              <li><span class="mono">docker info</span>: verifica que el daemon Linux de Docker está activo.</li>
+              <li><span class="mono">docker images</span>: lista imágenes locales y su tamaño en disco.</li>
+              <li><span class="mono">docker ps -a</span>: muestra contenedores activos y detenidos.</li>
+            </ul></div>
+            <div class="say-box"><b>Frase clave:</b> "Con <span class="mono">docker ps -a</span> verifico que no quede ningún contenedor viejo colisionando en el puerto 8000 antes de levantar el servicio."</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 04 -->
+      <section class="slide" data-slide="4" data-num="04" data-title="docker build y Dockerfile" data-group="Build y Run por Comandos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Construcción de la imagen (3 pts rúbrica)</div>
+            <h2 class="title">Construir con <em>docker build</em> y explicar cada capa</h2>
+            <p class="subtitle">Optimizamos el <span class="mono">Dockerfile</span> con <span class="mono">requirements-docker.txt</span> (PyTorch CPU-only) y <span class="mono">HEALTHCHECK</span> nativo.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-box"/></svg>Build CPU-only</div>
+        </div>
+        <div class="split">
+          <div class="code">
+            <div class="code-head"><span>Comando de construcción</span><button class="copy" data-copy="docker build -t ecoclasifica:latest -t yury1289/ecoclasifica:latest .">Copiar</button></div>
+            <pre># Desde la raíz Proyecto_Entrenamiento_IA (el punto '.' indica el contexto actual)
+docker build -t ecoclasifica:latest -t yury1289/ecoclasifica:latest .
+
+# Ver historial de capas y peso de cada instrucción
+docker history ecoclasifica:latest</pre>
+          </div>
+          <div class="stack">
+            <div class="card accent"><h3>Anatomía del comando</h3><ul class="list check tight">
+              <li><span class="mono">-t ecoclasifica:latest</span>: asigna nombre (<span class="mono">repository</span>) y etiqueta (<span class="mono">tag</span>).</li>
+              <li><span class="mono">.</span> (punto final): envía la carpeta actual filtrada por <span class="mono">.dockerignore</span> (omite <span class="mono">venv/</span>, <span class="mono">node_modules/</span>, <span class="mono">.git/</span>, <span class="mono">*.zip</span>).</li>
+              <li><b>Caché de capas:</b> copiar <span class="mono">requirements-docker.txt</span> antes de <span class="mono">src/</span> evita reinstalar PyTorch cuando cambia el código.</li>
+            </ul></div>
+            <div class="say-box"><b>Frase clave:</b> "Separamos <span class="mono">requirements-docker.txt</span> con PyTorch CPU-only para no descargar 2.5 GB de librerías CUDA de GPU que un servidor sin NVIDIA no usa."</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 05 -->
+      <section class="slide" data-slide="5" data-num="05" data-title="docker run (cada flag)" data-group="Build y Run por Comandos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Ejecución manual del contenedor (3 pts rúbrica)</div>
+            <h2 class="title">Desglose de <em>docker run</em> flag por flag</h2>
+            <p class="subtitle">Haz clic en cualquier parte del comando para saber qué hace exactamente y cómo explicarlo.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-play"/></svg>Puerto 8000:8000</div>
+        </div>
+        <div class="code mb-2">
+          <div class="code-head"><span>Ejecutar contenedor desde terminal</span><button class="copy" data-copy="docker run -d --name ecoclasifica -p 8000:8000 --restart unless-stopped yury1289/ecoclasifica:latest">Copiar</button></div>
+          <pre>docker run -d --name ecoclasifica -p 8000:8000 --restart unless-stopped yury1289/ecoclasifica:latest</pre>
+        </div>
+        <div class="split-narrow">
+          <div class="card"><div class="card-kicker mb-1">Partes del comando</div><div class="ex-list" id="flagList"></div></div>
+          <div class="card accent" id="flagDetail"></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 06 -->
+      <section class="slide" data-slide="6" data-num="06" data-title="Logs, Health, Stats, Exec" data-group="Build y Run por Comandos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Observabilidad sin interfaz gráfica</div>
+            <h2 class="title">Ver logs, salud (<span class="mono">healthy</span>), recursos y entrar al contenedor</h2>
+            <p class="subtitle">Estos 5 comandos demuestran al profesor que dominas la operación real del contenedor.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-search"/></svg>Inspección CLI</div>
+        </div>
+        <div class="grid g2">
+          <div class="code">
+            <div class="code-head"><span>Monitoreo e inspección</span><button class="copy" data-copy="docker ps&#10;docker logs -f ecoclasifica&#10;docker inspect --format '{{.State.Health.Status}}' ecoclasifica&#10;docker stats --no-stream ecoclasifica&#10;docker exec -it ecoclasifica ls -la /app/models/ecoclasifica-resnet50">Copiar</button></div>
+            <pre># 1. Ver estado (debe decir Up ... (healthy))
+docker ps
+
+# 2. Ver logs de Uvicorn y precarga lifespan (Ctrl+C para salir sin apagar)
+docker logs -f ecoclasifica
+
+# 3. Consultar directamente el estado del HEALTHCHECK
+docker inspect --format "{{.State.Health.Status}}" ecoclasifica
+
+# 4. Consumo real de CPU y memoria RAM en vivo
+docker stats --no-stream ecoclasifica
+
+# 5. Entrar o ejecutar un comando dentro del contenedor Linux
+docker exec -it ecoclasifica ls -la /app/models/ecoclasifica-resnet50</pre>
+          </div>
+          <div class="stack">
+            <div class="card accent"><h3>Lo que el profe quiere ver aquí</h3><ul class="list check tight">
+              <li>Que distingues entre salir de <span class="mono">docker logs -f</span> (<span class="kbd">Ctrl+C</span> no detiene el contenedor) y detener el servicio.</li>
+              <li>Que sabes verificar la precarga <span class="mono">lifespan</span> ("Modelo precargado y caliente") en los logs.</li>
+              <li>Que puedes auditar con <span class="mono">docker exec</span> que dentro de <span class="mono">/app</span> están <span class="mono">src/</span>, <span class="mono">frontend/dist/</span> y los 5 archivos del modelo.</li>
+            </ul></div>
+            <div class="say-box"><b>Tip de exposición:</b> "Con <span class="mono">docker stats --no-stream</span> podemos ver cuánta RAM consume ResNet-50 en ejecución y con <span class="mono">docker exec</span> comprobamos los pesos dentro del contenedor."</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 07 -->
+      <section class="slide" data-slide="7" data-num="07" data-title="Ciclo de vida y limpieza" data-group="Build y Run por Comandos">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Administración del ciclo de vida</div>
+            <h2 class="title">Pausar, reiniciar, eliminar contenedores e imágenes</h2>
+            <p class="subtitle">Saber detener y limpiar correctamente evita el clásico error de <em>"The container name /ecoclasifica is already in use"</em>.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-reset"/></svg>Lifecycle CLI</div>
+        </div>
+        <div class="grid g3">
+          <div class="card"><h3>Detener y Reanudar</h3><div class="code"><pre>docker stop ecoclasifica
+docker start ecoclasifica
+docker restart ecoclasifica</pre></div><p class="small muted"><span class="mono">stop</span> apaga el proceso pero conserva el contenedor en <span class="mono">docker ps -a</span>.</p></div>
+          <div class="card"><h3>Eliminar Contenedor</h3><div class="code"><pre>docker rm -f ecoclasifica</pre></div><p class="small muted">Detiene y borra el contenedor en un paso (<span class="mono">-f</span> fuerza si está corriendo), liberando nombre y puerto.</p></div>
+          <div class="card"><h3>Espacio e Imágenes</h3><div class="code"><pre>docker system df
+docker image prune -f
+docker rmi ecoclasifica:latest</pre></div><p class="small muted"><span class="mono">system df</span> muestra espacio usado y <span class="mono">prune</span> limpia capas huérfanas (<span class="mono">&lt;none&gt;</span>).</p></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 08 -->
+      <section class="slide" data-slide="8" data-num="08" data-title="Docker Compose por CLI" data-group="Compose y Docker Hub">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Uso de Docker Compose cuando corresponda</div>
+            <h2 class="title">Orquestación declarativa con <em>docker compose</em></h2>
+            <p class="subtitle">Compose lee <span class="mono">docker-compose.yml</span> para evitar recordar flags largos y habilitar manejo de variables y healthcheck.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-flow"/></svg>Compose v2</div>
+        </div>
+        <div class="grid g2">
+          <div class="code">
+            <div class="code-head"><span>Comandos Compose (desde la carpeta del proyecto)</span><button class="copy" data-copy="docker compose config&#10;docker compose up -d&#10;docker compose ps&#10;docker compose logs -f&#10;docker compose down">Copiar</button></div>
+            <pre># Validar sintaxis del YAML antes de arrancar
+docker compose config
+
+# Descargar imagen de Docker Hub y levantar en segundo plano
+docker compose pull
+docker compose up -d
+
+# Reconstruir si editaste Dockerfile, src/ o frontend/dist/
+docker compose up -d --build
+
+# Ver estado, logs y detener limpiando contenedor + red
+docker compose ps
+docker compose logs -f
+docker compose down</pre>
+          </div>
+          <div class="stack">
+            <div class="card accent"><h3>¿Qué explicar si preguntan por Compose?</h3><ul class="list check tight">
+              <li><b>Reproducibilidad:</b> Fija puerto (<span class="mono">${HOST_PORT:-8000}:8000</span>), variables <span class="mono">ECOCLASIFICA_*</span> y <span class="mono">restart: unless-stopped</span> en un archivo versionado.</li>
+              <li><b>Flexibilidad:</b> <span class="mono">up -d</span> descarga la imagen de Docker Hub (<span class="mono">yury1289/ecoclasifica:latest</span>); <span class="mono">up -d --build</span> compila localmente.</li>
+              <li><b>Puerto alterno rápido (PowerShell):</b> <span class="mono">$env:HOST_PORT=8080; docker compose up -d</span>.</li>
+            </ul></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 09 -->
+      <section class="slide" data-slide="9" data-num="09" data-title="Docker Hub (push / pull)" data-group="Compose y Docker Hub">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Portabilidad entre equipos (3 pts rúbrica)</div>
+            <h2 class="title">Flujo de publicación y descarga en <em>Docker Hub</em></h2>
+            <p class="subtitle">Cómo subimos la imagen desde nuestra máquina y cómo la descarga el compañero o el profesor en cualquier PC.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-globe"/></svg>yury1289/ecoclasifica:latest</div>
+        </div>
+        <div class="grid g2">
+          <div class="code">
+            <div class="code-head"><span>Equipo 1: Publicar nueva versión en Docker Hub</span><button class="copy" data-copy="docker tag ecoclasifica:latest yury1289/ecoclasifica:latest&#10;docker login -u yury1289&#10;docker push yury1289/ecoclasifica:latest">Copiar</button></div>
+            <pre>docker tag ecoclasifica:latest yury1289/ecoclasifica:latest
+docker login -u yury1289
+docker push yury1289/ecoclasifica:latest</pre>
+          </div>
+          <div class="code">
+            <div class="code-head"><span>Equipo 2 (Compañero/Docente): Descargar y ejecutar</span><button class="copy" data-copy="docker rm -f ecoclasifica&#10;docker pull yury1289/ecoclasifica:latest&#10;docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest">Copiar</button></div>
+            <pre># No necesita clonar el repo ni instalar Python/Node/PyTorch
+docker rm -f ecoclasifica
+docker pull yury1289/ecoclasifica:latest
+docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest</pre>
+          </div>
+        </div>
+        <div class="say-box mt-2"><b>Qué resaltar:</b> "Como la imagen incluye el build <span class="mono">frontend/dist/</span> y los 5 archivos del modelo afinado de Google Drive, en la máquina destino basta un <span class="mono">docker pull</span> y <span class="mono">docker run</span> para tener exactamente el mismo sistema en segundos."</div>
+      </section>
+
+      <!-- SLIDE 10 -->
+      <section class="slide" data-slide="10" data-num="10" data-title="Guion demo en 90 segundos" data-group="Exposición en Vivo">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Paso a paso frente al profesor</div>
+            <h2 class="title">Guion de Demostración en Vivo (<em>90 segundos</em>)</h2>
+            <p class="subtitle">Sigue estos 5 pasos en orden: comando a la izquierda, texto exacto que dices en voz alta a la derecha.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-play"/></svg>Demo perfecta</div>
+        </div>
+        <div class="stack">
+          <div class="card"><div class="split"><div><div class="card-kicker">Paso 1 (10s) · Limpiar y verificar</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker rm -f ecoclasifica; docker images ecoclasifica">Copiar</button></div><pre>docker rm -f ecoclasifica
+docker images ecoclasifica</pre></div></div><div class="say-box"><b>Qué decir:</b> "Profesor, verificamos por consola la imagen construida sobre <span class="mono">python:3.11-slim</span> optimizada para CPU con el modelo ResNet-50 y la SPA React adentro."</div></div></div>
+
+          <div class="card"><div class="split"><div><div class="card-kicker">Paso 2 (20s) · Levantar con Compose CLI</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker compose up -d&#10;docker compose ps">Copiar</button></div><pre>docker compose up -d
+docker compose ps</pre></div></div><div class="say-box"><b>Qué decir:</b> "Levantamos el servicio declarativamente con <span class="mono">docker compose up -d</span>. Vemos el mapeo <span class="mono">8000:8000</span> y que el <span class="mono">healthcheck</span> pasa a estado <span class="mono">healthy</span> tras precargar los pesos en <span class="mono">lifespan</span>."</div></div></div>
+
+          <div class="card"><div class="split"><div><div class="card-kicker">Paso 3 (20s) · Mostrar logs y prueba API por consola</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker logs -n 12 ecoclasifica&#10;Invoke-RestMethod http://localhost:8000/health">Copiar</button></div><pre>docker logs -n 12 ecoclasifica
+Invoke-RestMethod http://localhost:8000/health</pre></div></div><div class="say-box"><b>Qué decir:</b> "En los logs vemos Uvicorn escuchando y en <span class="mono">/health</span> confirmamos <span class="mono">modelo_afinado_disponible: True</span>."</div></div></div>
+
+          <div class="card"><div class="split"><div><div class="card-kicker">Paso 4 (40s) · Probar UI, Cámara y Swagger</div><div class="code"><div class="code-head"><span>Navegador</span><button class="copy" data-copy="start http://localhost:8000/ui&#10;start http://localhost:8000/docs">Copiar</button></div><pre>start http://localhost:8000/ui
+start http://localhost:8000/docs</pre></div></div><div class="say-box"><b>Qué decir:</b> "Abrimos <span class="mono">/ui</span>, probamos clasificar una foto (o cámara en vivo) obteniendo categoría, probabilidades TTA y recomendación, y en <span class="mono">/docs</span> probamos un rechazo HTTP 400 con archivo inválido."</div></div></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 11 -->
+      <section class="slide" data-slide="11" data-num="11" data-title="Plan B de emergencias" data-group="Exposición en Vivo">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Resolución rápida en vivo sin pánico</div>
+            <h2 class="title"><em>Plan B</em>: Qué hacer si algo falla en la terminal</h2>
+            <p class="subtitle">Ten estos 4 comandos a mano por si otro proceso ocupa el puerto 8000 o queda un contenedor bloqueado.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-zap"/></svg>Rescate rápido</div>
+        </div>
+        <div class="grid g2">
+          <div class="card"><h3>1. Puerto 8000 ocupado ("port is already allocated")</h3><div class="code"><div class="code-head"><span>Solución rápida</span><button class="copy" data-copy="netstat -ano | findstr :8000&#10;docker run -d --name ecoclasifica-demo -p 8080:8000 yury1289/ecoclasifica:latest">Copiar</button></div><pre># Opción A: ver qué PID usa el 8000 (ej. uvicorn local)
+netstat -ano | findstr :8000
+# Opción B: levantar en puerto 8080 al instante
+docker run -d --name ecoclasifica-demo -p 8080:8000 yury1289/ecoclasifica:latest</pre></div></div>
+
+          <div class="card"><h3>2. Nombre de contenedor repetido</h3><div class="code"><div class="code-head"><span>Solución</span><button class="copy" data-copy="docker rm -f ecoclasifica&#10;docker compose up -d">Copiar</button></div><pre>docker rm -f ecoclasifica
+docker compose up -d</pre></div><p class="small muted mt-1">Elimina el contenedor previo aunque esté corriendo o detenido.</p></div>
+
+          <div class="card"><h3>3. La web tarda 2-3s justo al iniciar</h3><div class="code"><pre>docker logs -f ecoclasifica</pre></div><p class="small muted mt-1">Es normal durante los primeros segundos: <span class="mono">lifespan</span> está cargando los 94.3 MB de ResNet-50 en RAM antes de abrir peticiones.</p></div>
+
+          <div class="card"><h3>4. Sin internet para Docker Hub</h3><div class="code"><div class="code-head"><span>Solución offline</span><button class="copy" data-copy="docker compose up -d --no-build">Copiar</button></div><pre># Si la imagen ya está en 'docker images'
+docker run -d --name ecoclasifica -p 8000:8000 ecoclasifica:latest</pre></div></div>
+        </div>
+      </section>
+
+      <!-- SLIDE 12 -->
+      <section class="slide" data-slide="12" data-num="12" data-title="10 Preguntas del Profesor" data-group="Exposición en Vivo">
+        <div class="slide-head">
+          <div class="slide-head-main">
+            <div class="kicker">Preparación para Sustentación Técnica (2 pts)</div>
+            <h2 class="title">Banco de <em>10 Preguntas</em> del Docente sobre Docker</h2>
+            <p class="subtitle">Haz clic en cada pregunta para desplegar la respuesta técnica exacta y el comando para demostrarlo.</p>
+          </div>
+          <div class="slide-tag"><svg class="ico"><use href="#i-note"/></svg>10 Q&amp;A</div>
+        </div>
+        <div class="grid g2" id="qaGrid"></div>
+      </section>
+
+    </div>
+
+    <footer class="bottombar">
+      <div class="bottom-hint">
+        <span class="kbd">←</span><span class="kbd">→</span><span>navegar</span>
+        <span class="kbd">O</span><span>vista general</span>
+        <span class="kbd">Ctrl+K</span><span>buscar</span>
+        <span class="kbd">F</span><span>pantalla completa</span>
+      </div>
+      <div class="bottom-nav">
+        <button class="btn btn-sm" id="prevBtn"><svg class="ico ico-sm"><use href="#i-left"/></svg>Anterior</button>
+        <span class="slide-count"><b id="currentSlide">1</b> / <span id="totalSlides">12</span></span>
+        <button class="btn btn-sm btn-primary" id="nextBtn">Siguiente<svg class="ico ico-sm"><use href="#i-right"/></svg></button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div class="modal" id="overviewModal" role="dialog" aria-modal="true" aria-labelledby="overviewTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><h3 id="overviewTitle">Vista general de diapositivas</h3><p>Haz clic en cualquier tarjeta para saltar. <span class="kbd">Esc</span> para cerrar.</p></div>
+      <button class="icon-btn" data-close="overviewModal" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+</div>
+
+<div class="modal" id="searchModal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><h3 id="searchTitle">Buscar diapositiva</h3><p>Filtra por título, grupo o número. <span class="kbd">Enter</span> abre la primera coincidencia.</p></div>
+      <button class="icon-btn" data-close="searchModal" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="search-box"><svg class="ico"><use href="#i-search"/></svg><input id="searchInput" type="search" placeholder="Ej.: docker, scrum, TTA, wireframe, drive..." autocomplete="off" /></div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-card" style="max-width:680px">
+    <div class="modal-head">
+      <div><h3 id="helpTitle">Atajos de la presentación</h3><p>100% autocontenido y funcional sin conexión a internet.</p></div>
+      <button class="icon-btn" data-close="helpModal" aria-label="Cerrar"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="shortcuts">
+      <div class="shortcut"><b>Navegar</b><span><span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">PgUp</span> <span class="kbd">PgDn</span></span></div>
+      <div class="shortcut"><b>Primera / última</b><span><span class="kbd">Home</span> <span class="kbd">End</span></span></div>
+      <div class="shortcut"><b>Buscar diapositiva</b><span><span class="kbd">Ctrl</span> + <span class="kbd">K</span></span></div>
+      <div class="shortcut"><b>Vista general</b><span><span class="kbd">O</span></span></div>
+      <div class="shortcut"><b>Pantalla completa</b><span><span class="kbd">F</span></span></div>
+      <div class="shortcut"><b>Cronómetro</b><span><span class="kbd">T</span></span></div>
+      <div class="shortcut"><b>Tema claro / oscuro</b><span><span class="kbd">L</span></span></div>
+      <div class="shortcut"><b>Ayuda</b><span><span class="kbd">?</span></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+(function () {
+  "use strict";
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const esc = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  window._ecoUtils = { $, $$, esc };
+
+  const slides = $$(".slide");
+  const total = slides.length;
+  const meta = slides.map((s) => ({ n: Number(s.dataset.slide), title: s.dataset.title, group: s.dataset.group }));
+  let current = 1;
+
+  function goTo(n, options) {
+    const opts = options || {};
+    n = Math.max(1, Math.min(total, Number(n) || 1));
+    current = n;
+    slides.forEach((s) => s.classList.toggle("is-active", Number(s.dataset.slide) === n));
+    const m = meta[n - 1];
+    $("#topbarKicker").textContent = m.group;
+    $("#topbarTitle").textContent = m.title;
+    $("#currentSlide").textContent = n;
+    $("#totalSlides").textContent = total;
+    const pct = (n / total) * 100;
+    $("#topbarProgress").style.width = pct + "%";
+    const sideRing = $("#sideRing");
+    if (sideRing) {
+      sideRing.style.setProperty("--v", pct.toFixed(2));
+      $("#sideRingText").textContent = n + "/" + total;
+    }
+    $$(".nav-item").forEach((b) => b.classList.toggle("active", Number(b.dataset.nav) === n));
+    document.title = m.title + " · EcoClasifica";
+    document.body.classList.remove("sidebar-open");
+    if (!opts.silent) {
+      try { history.replaceState(null, "", "#slide-" + n); } catch (e) {}
+      window.scrollTo({ top: 0, behavior: opts.instant ? "auto" : "smooth" });
+    }
+  }
+  window._goTo = goTo;
+
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { e.preventDefault(); goTo(Number(go.dataset.go)); }
+    const goto = e.target.closest("[data-goto]");
+    if (goto) {
+      e.preventDefault();
+      goTo(Number(goto.dataset.goto));
+      closeModal("overviewModal");
+      closeModal("searchModal");
+    }
+  });
+
+  $$(".nav-item").forEach((b) => b.addEventListener("click", () => goTo(Number(b.dataset.nav))));
+  $("#prevBtn").addEventListener("click", () => goTo(current - 1));
+  $("#nextBtn").addEventListener("click", () => goTo(current === total ? 1 : current + 1));
+
+  const overviewGrid = $("#overviewGrid");
+  overviewGrid.innerHTML = meta.map((m) => `<button class="overview-item" data-goto="${m.n}"><span class="num">${String(m.n).padStart(2, "0")}</span><span class="t">${esc(m.title)}<br><span style="color:var(--muted-2);font-size:8.5px">${esc(m.group)}</span></span></button>`).join("");
+
+  const cmdList = $("#cmdList");
+  function renderCmd(filter) {
+    const f = String(filter || "").toLowerCase().trim();
+    const items = meta.filter((m) => !f || (m.title + " " + m.group + " " + m.n).toLowerCase().includes(f));
+    cmdList.innerHTML = items.length
+      ? items.map((m) => `<button class="cmd-item" data-goto="${m.n}"><span class="n">${String(m.n).padStart(2, "0")}</span><span>${esc(m.title)} <span style="color:var(--muted-2);font-size:9px">· ${esc(m.group)}</span></span></button>`).join("")
+      : '<div class="small muted" style="padding:10px">Sin resultados</div>';
+  }
+  $("#searchInput").addEventListener("input", (e) => renderCmd(e.target.value));
+  $("#searchInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const first = cmdList.querySelector("[data-goto]");
+      if (first) { goTo(Number(first.dataset.goto)); closeModal("searchModal"); }
+    }
+  });
+
+  const timerDisplay = $("#timerDisplay");
+  const timerToggle = $("#timerToggle");
+  const timerReset = $("#timerReset");
+  let seconds = 0;
+  let timerId = null;
+  function renderTimer() {
+    timerDisplay.textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+  }
+  function timerIcon(running) {
+    const use = timerToggle.querySelector("use");
+    if (use) use.setAttribute("href", running ? "#i-pause" : "#i-play");
+  }
+  function toggleTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; timerIcon(false); }
+    else { timerId = setInterval(() => { seconds += 1; renderTimer(); }, 1000); timerIcon(true); }
+  }
+  timerToggle.addEventListener("click", toggleTimer);
+  timerReset.addEventListener("click", () => { if (timerId) { clearInterval(timerId); timerId = null; } seconds = 0; renderTimer(); timerIcon(false); });
+  renderTimer();
+
+  const themeBtn = $("#themeBtn");
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("eco-theme", theme); } catch (e) {}
+    const use = themeBtn.querySelector("use");
+    if (use) use.setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+  }
+  let savedTheme = "dark";
+  try { savedTheme = localStorage.getItem("eco-theme") || "dark"; } catch (e) {}
+  applyTheme(savedTheme);
+  themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+  function openModal(id) { const m = document.getElementById(id); if (m) { m.classList.add("open"); document.body.style.overflow = "hidden"; } }
+  function closeModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove("open"); if (!document.querySelector(".modal.open")) document.body.style.overflow = ""; } }
+  function closeAllModals() { $$(".modal.open").forEach((m) => m.classList.remove("open")); document.body.style.overflow = ""; }
+  function openSearch() { openModal("searchModal"); const input = $("#searchInput"); input.value = ""; renderCmd(""); setTimeout(() => input.focus(), 60); }
+
+  $("#overviewBtn").addEventListener("click", () => openModal("overviewModal"));
+  $("#searchBtn").addEventListener("click", openSearch);
+  $("#helpBtn").addEventListener("click", () => openModal("helpModal"));
+  $("#menuBtn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+  document.addEventListener("click", (e) => {
+    if (e.target.classList && e.target.classList.contains("modal")) closeModal(e.target.id);
+    const closer = e.target.closest("[data-close]");
+    if (closer) closeModal(closer.dataset.close);
+  });
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); }
+    else if (document.exitFullscreen) { document.exitFullscreen(); }
+  }
+  $("#fullBtn").addEventListener("click", toggleFullscreen);
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
+    if (e.target && e.target.closest && e.target.closest("input, textarea, select")) return;
+    if (document.querySelector(".modal.open")) { if (e.key === "Escape") closeAllModals(); return; }
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === "Home") { e.preventDefault(); goTo(1); }
+    else if (e.key === "End") { e.preventDefault(); goTo(total); }
+    else if (e.key.toLowerCase() === "o") { e.preventDefault(); openModal("overviewModal"); }
+    else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFullscreen(); }
+    else if (e.key.toLowerCase() === "t") { e.preventDefault(); toggleTimer(); }
+    else if (e.key.toLowerCase() === "l") { e.preventDefault(); applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); }
+    else if (e.key === "?") { e.preventDefault(); openModal("helpModal"); }
+    else if (e.key === "Escape") { closeAllModals(); document.body.classList.remove("sidebar-open"); }
+  });
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const text = btn.dataset.copy;
+    try { await navigator.clipboard.writeText(text); } catch (err) {
+      const a = document.createElement("textarea"); a.value = text; a.style.position = "fixed"; a.style.opacity = "0";
+      document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) {} a.remove();
+    }
+    const orig = btn.textContent;
+    btn.textContent = "Copiado ✔";
+    btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove("copied"); }, 1400);
+  });
+
+  const stage = $("#stage");
+  let tx = null, ty = null;
+  stage.addEventListener("touchstart", (e) => { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
+  stage.addEventListener("touchend", (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (dx < 0) goTo(current + 1); else goTo(current - 1); }
+    tx = null; ty = null;
+  }, { passive: true });
+
+  const confettiBtn = $("#confettiBtn");
+  if (confettiBtn) confettiBtn.addEventListener("click", () => {
+    const layer = document.createElement("div"); layer.className = "confetti-layer";
+    const colors = ["#34d399", "#a3e635", "#22d3ee", "#fcd34d", "#fb7185", "#a78bfa"];
+    for (let i = 0; i < 80; i += 1) {
+      const p = document.createElement("span"); p.className = "confetti";
+      p.style.left = Math.random() * 100 + "vw"; p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.6) + "s"; p.style.animationDuration = (2.4 + Math.random() * 1.8) + "s";
+      layer.appendChild(p);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 4800);
+  });
+
+  renderCmd("");
+  const hashMatch = location.hash.match(/slide-(\d+)/);
+  goTo(hashMatch ? Number(hashMatch[1]) : 1, { instant: true, silent: true });
+})();
+
+
+(function () {
+  const { $, $$, esc } = window._ecoUtils;
+
+  const concepts = [
+    { name: "Dockerfile", tag: "Receta", body: "Archivo de texto plano con las instrucciones secuenciales para construir la imagen (FROM, ENV, RUN, COPY, EXPOSE, HEALTHCHECK, CMD).", cmd: "type Dockerfile" },
+    { name: "Imagen Docker", tag: "Plantilla inmutable", body: "Paquete de solo lectura formado por capas que contiene Python 3.11-slim, librerías CPU, src/, frontend/dist/ y los 5 archivos del modelo Drive.", cmd: "docker images ecoclasifica" },
+    { name: "Contenedor", tag: "Instancia viva", body: "Proceso aislado en ejecución creado a partir de una imagen. Puedes levantar varios contenedores de la misma imagen en distintos puertos (8000, 8080).", cmd: "docker ps -a" },
+    { name: "Docker Compose", tag: "Orquestador", body: "Herramienta declarativa que lee docker-compose.yml para gestionar puertos, variables de entorno, healthcheck y reinicio automático en un solo comando.", cmd: "docker compose up -d" },
+    { name: "Docker Hub Registry", tag: "Nube de imágenes", body: "Repositorio remoto público (yury1289/ecoclasifica:latest) donde subimos la imagen ya compilada para que cualquiera la descargue con docker pull.", cmd: "docker pull yury1289/ecoclasifica:latest" }
+  ];
+  $("#conceptList").innerHTML = concepts.map((c, i) => `<button class="ex-btn ${i===0?"active":""}" data-c="${i}"><span>${esc(c.name)}</span><small>${esc(c.tag)}</small></button>`).join("");
+  function renderConcept(i) {
+    const c = concepts[Number(i)] || concepts[0];
+    $$(".ex-btn", $("#conceptList")).forEach((b) => b.classList.toggle("active", Number(b.dataset.c) === Number(i)));
+    $("#conceptDetail").innerHTML = `<div class="between mb-1"><div><div class="card-kicker">${esc(c.tag)}</div><h3 class="mb-0">${esc(c.name)}</h3></div><span class="badge green">Concepto</span></div><p class="small muted">${esc(c.body)}</p><div class="code mt-2"><div class="code-head"><span>Comando CLI para demostrarlo</span><button class="copy" data-copy="${esc(c.cmd)}">Copiar</button></div><pre>${esc(c.cmd)}</pre></div>`;
+  }
+  $("#conceptList").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b) renderConcept(b.dataset.c); });
+  renderConcept(0);
+
+  const flags = [
+    { flag: "docker run", short: "Crear y arrancar", why: "Crea un nuevo contenedor a partir de la imagen indicada y ejecuta el CMD definido en el Dockerfile (Uvicorn)." },
+    { flag: "-d (detached)", short: "Segundo plano", why: "Libera tu terminal para seguir escribiendo comandos (docker ps, docker logs) mientras el servidor sigue activo." },
+    { flag: "--name ecoclasifica", short: "Alias único", why: "Asigna un nombre fijo fácil de recordar en vez de usar IDs aleatorios (como '11fa9485f8c4')." },
+    { flag: "-p 8000:8000", short: "Mapeo de puertos", why: "Conecta el puerto 8000 de tu Windows (izquierda) con el puerto 8000 interno del contenedor (derecha)." },
+    { flag: "--restart unless-stopped", short: "Alta disponibilidad", why: "Reinicia automáticamente el contenedor si falla o si se reinicia el motor Docker, salvo que lo detengas manualmente." },
+    { flag: "yury1289/ecoclasifica:latest", short: "Imagen origen", why: "Si no existe localmente, Docker la descarga automáticamente desde Docker Hub antes de arrancar." }
+  ];
+  $("#flagList").innerHTML = flags.map((f, i) => `<button class="ex-btn ${i===0?"active":""}" data-f="${i}"><span class="mono">${esc(f.flag)}</span><small>${esc(f.short)}</small></button>`).join("");
+  function renderFlag(i) {
+    const f = flags[Number(i)] || flags[0];
+    $$(".ex-btn", $("#flagList")).forEach((b) => b.classList.toggle("active", Number(b.dataset.f) === Number(i)));
+    $("#flagDetail").innerHTML = `<div class="between mb-1"><div><div class="card-kicker">Parámetro CLI</div><h3 class="mono mb-0">${esc(f.flag)}</h3></div><span class="badge blue">${esc(f.short)}</span></div><p class="small muted mt-1">${esc(f.why)}</p>`;
+  }
+  $("#flagList").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) renderFlag(b.dataset.f); });
+  renderFlag(0);
+
+  const qas = [
+    { q: "1. ¿Por qué usaron python:3.11-slim en lugar de python:3.11 o ubuntu?", a: "Porque slim contiene solo los binarios mínimos de Debian necesarios para Python (~130 MB vs ~900 MB de la imagen completa), reduciendo superficie de ataque y tamaño final." },
+    { q: "2. ¿Por qué separaron requirements-docker.txt de requirements.txt?", a: "Para instalar PyTorch CPU-only (download.pytorch.org/whl/cpu) en producción, evitando descargar ~2.5 GB de librerías NVIDIA CUDA + paquetes de entrenamiento (gradio/dask/polars) que no se usan en inferencia." },
+    { q: "3. ¿Qué diferencia hay entre -p 8000:8000 y EXPOSE 8000?", a: "EXPOSE 8000 en el Dockerfile solo documenta qué puerto escucha Uvicorn adentro. -p 8000:8000 en docker run/Compose es el que realmente publica y abre el puerto hacia tu Windows." },
+    { q: "4. ¿Dónde están guardados los pesos de 94.3 MB si no están en GitHub?", a: "En Google Drive para desarrollo y empaquetados directamente dentro de la imagen yury1289/ecoclasifica:latest mediante COPY models/ecoclasifica-resnet50/. Por eso no depende de internet en runtime." },
+    { q: "5. ¿Qué pasa si hago Ctrl+C en 'docker logs -f ecoclasifica'?", a: "Solo cierras la lectura de logs en tu terminal; el contenedor sigue corriendo en segundo plano porque arrancó con -d." },
+    { q: "6. ¿Cómo verifican que el contenedor realmente cargó el modelo antes de usarlo?", a: "Con HEALTHCHECK en Dockerfile y docker-compose.yml consultando http://localhost:8000/health cada 30s (start_period=40s). docker ps muestra '(healthy)' y /health retorna modelo_afinado_disponible: true." },
+    { q: "7. ¿Qué hace .dockerignore y qué pasaría si lo borran?", a: "Evita enviar .git/, venv/, node_modules/, *.zip (223 MB) y copias sueltas al daemon de Docker. Sin él, el contexto de build pesaría cientos de MB extra y sería mucho más lento." },
+    { q: "8. ¿Por qué COPY requirements-docker.txt va antes de COPY src/?", a: "Para aprovechar la caché de capas de Docker: si modificamos código Python o React, Docker no reinstala PyTorch, solo reconstruye las capas finales en menos de 2 segundos." },
+    { q: "9. ¿Cuál es la diferencia entre 'docker compose down' y 'docker stop'?", a: "docker stop solo apaga el contenedor pero lo deja ocupando nombre/red. docker compose down lo detiene y además elimina el contenedor y la red virtual creada por Compose." },
+    { q: "10. ¿Qué pasa si el puerto 8000 ya está ocupado durante la demo?", a: "Cambiamos el puerto del host a 8080 sin reconstruir nada: 'docker run -d --name ecoclasifica-demo -p 8080:8000 ecoclasifica:latest' o '$env:HOST_PORT=8080; docker compose up -d'." }
+  ];
+  $("#qaGrid").innerHTML = qas.map((x) => `<details class="qa"><summary><span>${esc(x.q)}</span><svg class="ico ico-sm chev"><use href="#i-chev"/></svg></summary><p>${esc(x.a)}</p></details>`).join("");
+})();
+
+</script>
+</body>
+</html>
