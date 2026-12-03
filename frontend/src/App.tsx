@@ -136,6 +136,10 @@ export default function App() {
         });
 
         streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
         setIsCameraOpen(true);
       } catch {
         setCameraError(
@@ -150,6 +154,7 @@ export default function App() {
   useEffect(() => {
     if (isCameraOpen && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
     }
   }, [isCameraOpen]);
 
@@ -176,9 +181,9 @@ export default function App() {
 
   // Captura recortando el 68% central (zona del marco guía) para eliminar ruido del fondo
   const captureFromCamera = useCallback(
-    (liveMode: boolean) => {
+    (liveMode: boolean): boolean => {
       const video = videoRef.current;
-      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return false;
 
       const vw = video.videoWidth || 640;
       const vh = video.videoHeight || 480;
@@ -193,7 +198,7 @@ export default function App() {
       canvas.height = 448;
 
       const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      if (!ctx) return false;
 
       // Ligero aumento de contraste (1.08) para resaltar bordes de botellas transparentes y plástico blanco
       ctx.filter = 'contrast(1.08) saturate(1.05)';
@@ -216,12 +221,18 @@ export default function App() {
         'image/jpeg',
         0.95
       );
+      return true;
     },
     [classifyLive, processFile]
   );
 
+  const captureFromCameraRef = useRef(captureFromCamera);
+  useEffect(() => {
+    captureFromCameraRef.current = captureFromCamera;
+  }, [captureFromCamera]);
+
   const handleManualCameraCapture = () => {
-    captureFromCamera(true);
+    captureFromCameraRef.current(true);
     remainingRef.current = scanIntervalSec;
     setCountdownSec(scanIntervalSec);
   };
@@ -259,16 +270,21 @@ export default function App() {
       if (isLoadingRef.current || !serverReadyRef.current) return;
       remainingRef.current -= 1;
       if (remainingRef.current <= 0) {
-        captureFromCamera(true);
-        remainingRef.current = scanIntervalSec;
-        setCountdownSec(scanIntervalSec);
+        const captured = captureFromCameraRef.current(true);
+        if (captured) {
+          remainingRef.current = scanIntervalSec;
+          setCountdownSec(scanIntervalSec);
+        } else {
+          remainingRef.current = 1;
+          setCountdownSec(1);
+        }
       } else {
         setCountdownSec(remainingRef.current);
       }
     }, 1000);
 
     return () => window.clearInterval(id);
-  }, [isCameraOpen, autoScanEnabled, scanIntervalSec, serverReady, captureFromCamera]);
+  }, [isCameraOpen, autoScanEnabled, scanIntervalSec, serverReady]);
 
   const handleSwitchCamera = () => {
     const nextMode = facingMode === 'environment' ? 'user' : 'environment';

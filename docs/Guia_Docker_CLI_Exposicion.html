@@ -887,16 +887,16 @@ docker ps -a</pre>
         </div>
         <div class="split">
           <div class="code">
-            <div class="code-head"><span>Comando de construcción</span><button class="copy" data-copy="docker build -t ecoclasifica:latest -t yury1289/ecoclasifica:latest .">Copiar</button></div>
+            <div class="code-head"><span>Comando de construcción</span><button class="copy" data-copy="docker build -t yury1289/ecoclasifica:latest .&#10;docker history yury1289/ecoclasifica:latest">Copiar</button></div>
             <pre># Desde la raíz Proyecto_Entrenamiento_IA (el punto '.' indica el contexto actual)
-docker build -t ecoclasifica:latest -t yury1289/ecoclasifica:latest .
+docker build -t yury1289/ecoclasifica:latest .
 
 # Ver historial de capas y peso de cada instrucción
-docker history ecoclasifica:latest</pre>
+docker history yury1289/ecoclasifica:latest</pre>
           </div>
           <div class="stack">
             <div class="card accent"><h3>Anatomía del comando</h3><ul class="list check tight">
-              <li><span class="mono">-t ecoclasifica:latest</span>: asigna nombre (<span class="mono">repository</span>) y etiqueta (<span class="mono">tag</span>).</li>
+              <li><span class="mono">-t yury1289/ecoclasifica:latest</span>: asigna el nombre completo del repositorio en Docker Hub (<span class="mono">usuario/imagen</span>) y la etiqueta (<span class="mono">tag</span>).</li>
               <li><span class="mono">.</span> (punto final): envía la carpeta actual filtrada por <span class="mono">.dockerignore</span> (omite <span class="mono">venv/</span>, <span class="mono">node_modules/</span>, <span class="mono">.git/</span>, <span class="mono">*.zip</span>).</li>
               <li><b>Caché de capas:</b> copiar <span class="mono">requirements-docker.txt</span> antes de <span class="mono">src/</span> evita reinstalar PyTorch cuando cambia el código.</li>
             </ul></div>
@@ -975,13 +975,15 @@ docker exec -it ecoclasifica ls -la /app/models/ecoclasifica-resnet50</pre>
           <div class="slide-tag"><svg class="ico"><use href="#i-reset"/></svg>Lifecycle CLI</div>
         </div>
         <div class="grid g3">
-          <div class="card"><h3>Detener y Reanudar</h3><div class="code"><pre>docker stop ecoclasifica
+          <div class="card"><h3>Pausar, Detener y Reiniciar</h3><div class="code"><div class="code-head"><span>Control de estado</span><button class="copy" data-copy="docker pause ecoclasifica&#10;docker unpause ecoclasifica&#10;docker stop ecoclasifica&#10;docker start ecoclasifica&#10;docker restart ecoclasifica">Copiar</button></div><pre>docker pause ecoclasifica
+docker unpause ecoclasifica
+docker stop ecoclasifica
 docker start ecoclasifica
-docker restart ecoclasifica</pre></div><p class="small muted"><span class="mono">stop</span> apaga el proceso pero conserva el contenedor en <span class="mono">docker ps -a</span>.</p></div>
-          <div class="card"><h3>Eliminar Contenedor</h3><div class="code"><pre>docker rm -f ecoclasifica</pre></div><p class="small muted">Detiene y borra el contenedor en un paso (<span class="mono">-f</span> fuerza si está corriendo), liberando nombre y puerto.</p></div>
-          <div class="card"><h3>Espacio e Imágenes</h3><div class="code"><pre>docker system df
+docker restart ecoclasifica</pre></div><p class="small muted"><span class="mono">pause</span>/<span class="mono">unpause</span> congela el proceso en RAM; <span class="mono">stop</span>/<span class="mono">start</span> apaga y conserva el contenedor en <span class="mono">docker ps -a</span>.</p></div>
+          <div class="card"><h3>Eliminar Contenedor</h3><div class="code"><div class="code-head"><span>Borrar contenedor</span><button class="copy" data-copy="docker rm -f ecoclasifica">Copiar</button></div><pre>docker rm -f ecoclasifica</pre></div><p class="small muted">Detiene y borra el contenedor en un paso (<span class="mono">-f</span> fuerza si está corriendo), liberando nombre y puerto.</p></div>
+          <div class="card"><h3>Espacio e Imágenes</h3><div class="code"><div class="code-head"><span>Limpieza oficial</span><button class="copy" data-copy="docker system df&#10;docker image prune -f&#10;docker rmi yury1289/ecoclasifica:latest">Copiar</button></div><pre>docker system df
 docker image prune -f
-docker rmi ecoclasifica:latest</pre></div><p class="small muted"><span class="mono">system df</span> muestra espacio usado y <span class="mono">prune</span> limpia capas huérfanas (<span class="mono">&lt;none&gt;</span>).</p></div>
+docker rmi yury1289/ecoclasifica:latest</pre></div><p class="small muted"><span class="mono">system df</span> muestra espacio usado y <span class="mono">prune</span> limpia capas huérfanas (<span class="mono">&lt;none&gt;</span>).</p></div>
         </div>
       </section>
 
@@ -1035,8 +1037,8 @@ docker compose down</pre>
         </div>
         <div class="grid g2">
           <div class="code">
-            <div class="code-head"><span>Equipo 1: Publicar nueva versión en Docker Hub</span><button class="copy" data-copy="docker tag ecoclasifica:latest yury1289/ecoclasifica:latest&#10;docker login -u yury1289&#10;docker push yury1289/ecoclasifica:latest">Copiar</button></div>
-            <pre>docker tag ecoclasifica:latest yury1289/ecoclasifica:latest
+            <div class="code-head"><span>Equipo 1: Publicar nueva versión en Docker Hub</span><button class="copy" data-copy="docker build -t yury1289/ecoclasifica:latest .&#10;docker login -u yury1289&#10;docker push yury1289/ecoclasifica:latest">Copiar</button></div>
+            <pre>docker build -t yury1289/ecoclasifica:latest .
 docker login -u yury1289
 docker push yury1289/ecoclasifica:latest</pre>
           </div>
@@ -1062,8 +1064,8 @@ docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest</pre
           <div class="slide-tag"><svg class="ico"><use href="#i-play"/></svg>Demo perfecta</div>
         </div>
         <div class="stack">
-          <div class="card"><div class="split"><div><div class="card-kicker">Paso 1 (10s) · Limpiar y verificar</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker rm -f ecoclasifica; docker images ecoclasifica">Copiar</button></div><pre>docker rm -f ecoclasifica
-docker images ecoclasifica</pre></div></div><div class="say-box"><b>Qué decir:</b> "Profesor, verificamos por consola la imagen construida sobre <span class="mono">python:3.11-slim</span> optimizada para CPU con el modelo ResNet-50 y la SPA React adentro."</div></div></div>
+          <div class="card"><div class="split"><div><div class="card-kicker">Paso 1 (10s) · Limpiar y verificar</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker rm -f ecoclasifica; docker images yury1289/ecoclasifica">Copiar</button></div><pre>docker rm -f ecoclasifica
+docker images yury1289/ecoclasifica</pre></div></div><div class="say-box"><b>Qué decir:</b> "Profesor, verificamos por consola la imagen construida sobre <span class="mono">python:3.11-slim</span> optimizada para CPU con el modelo ResNet-50 y la SPA React adentro."</div></div></div>
 
           <div class="card"><div class="split"><div><div class="card-kicker">Paso 2 (20s) · Levantar con Compose CLI</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker compose up -d&#10;docker compose ps">Copiar</button></div><pre>docker compose up -d
 docker compose ps</pre></div></div><div class="say-box"><b>Qué decir:</b> "Levantamos el servicio declarativamente con <span class="mono">docker compose up -d</span>. Vemos el mapeo <span class="mono">8000:8000</span> y que el <span class="mono">healthcheck</span> pasa a estado <span class="mono">healthy</span> tras precargar los pesos en <span class="mono">lifespan</span>."</div></div></div>
@@ -1071,8 +1073,8 @@ docker compose ps</pre></div></div><div class="say-box"><b>Qué decir:</b> "Leva
           <div class="card"><div class="split"><div><div class="card-kicker">Paso 3 (20s) · Mostrar logs y prueba API por consola</div><div class="code"><div class="code-head"><span>CLI</span><button class="copy" data-copy="docker logs -n 12 ecoclasifica&#10;Invoke-RestMethod http://localhost:8000/health">Copiar</button></div><pre>docker logs -n 12 ecoclasifica
 Invoke-RestMethod http://localhost:8000/health</pre></div></div><div class="say-box"><b>Qué decir:</b> "En los logs vemos Uvicorn escuchando y en <span class="mono">/health</span> confirmamos <span class="mono">modelo_afinado_disponible: True</span>."</div></div></div>
 
-          <div class="card"><div class="split"><div><div class="card-kicker">Paso 4 (40s) · Probar UI, Cámara y Swagger</div><div class="code"><div class="code-head"><span>Navegador</span><button class="copy" data-copy="start http://localhost:8000/ui&#10;start http://localhost:8000/docs">Copiar</button></div><pre>start http://localhost:8000/ui
-start http://localhost:8000/docs</pre></div></div><div class="say-box"><b>Qué decir:</b> "Abrimos <span class="mono">/ui</span>, probamos clasificar una foto (o cámara en vivo) obteniendo categoría, probabilidades TTA y recomendación, y en <span class="mono">/docs</span> probamos un rechazo HTTP 400 con archivo inválido."</div></div></div>
+          <div class="card"><div class="split"><div><div class="card-kicker">Paso 4 (40s) · Probar UI, Cámara Automática y Swagger</div><div class="code"><div class="code-head"><span>Navegador</span><button class="copy" data-copy="start http://localhost:8000/ui&#10;start http://localhost:8000/docs">Copiar</button></div><pre>start http://localhost:8000/ui
+start http://localhost:8000/docs</pre></div></div><div class="say-box"><b>Qué decir:</b> "Abrimos <span class="mono">/ui</span>, probamos clasificar una foto o activar la cámara en vivo en modo automático configurable por segundos obteniendo categoría, probabilidades TTA y recomendación, y en <span class="mono">/docs</span> probamos un rechazo HTTP 400 con archivo inválido."</div></div></div>
         </div>
       </section>
 
@@ -1097,8 +1099,8 @@ docker compose up -d</pre></div><p class="small muted mt-1">Elimina el contenedo
 
           <div class="card"><h3>3. La web tarda 2-3s justo al iniciar</h3><div class="code"><pre>docker logs -f ecoclasifica</pre></div><p class="small muted mt-1">Es normal durante los primeros segundos: <span class="mono">lifespan</span> está cargando los 94.3 MB de ResNet-50 en RAM antes de abrir peticiones.</p></div>
 
-          <div class="card"><h3>4. Sin internet para Docker Hub</h3><div class="code"><div class="code-head"><span>Solución offline</span><button class="copy" data-copy="docker compose up -d --no-build">Copiar</button></div><pre># Si la imagen ya está en 'docker images'
-docker run -d --name ecoclasifica -p 8000:8000 ecoclasifica:latest</pre></div></div>
+          <div class="card"><h3>4. Sin internet para Docker Hub</h3><div class="code"><div class="code-head"><span>Solución offline</span><button class="copy" data-copy="docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest">Copiar</button></div><pre># Si la imagen ya está en 'docker images'
+docker run -d --name ecoclasifica -p 8000:8000 yury1289/ecoclasifica:latest</pre></div></div>
         </div>
       </section>
 
@@ -1408,7 +1410,7 @@ docker run -d --name ecoclasifica -p 8000:8000 ecoclasifica:latest</pre></div></
     { q: "7. ¿Qué hace .dockerignore y qué pasaría si lo borran?", a: "Evita enviar .git/, venv/, node_modules/, *.zip (223 MB) y copias sueltas al daemon de Docker. Sin él, el contexto de build pesaría cientos de MB extra y sería mucho más lento." },
     { q: "8. ¿Por qué COPY requirements-docker.txt va antes de COPY src/?", a: "Para aprovechar la caché de capas de Docker: si modificamos código Python o React, Docker no reinstala PyTorch, solo reconstruye las capas finales en menos de 2 segundos." },
     { q: "9. ¿Cuál es la diferencia entre 'docker compose down' y 'docker stop'?", a: "docker stop solo apaga el contenedor pero lo deja ocupando nombre/red. docker compose down lo detiene y además elimina el contenedor y la red virtual creada por Compose." },
-    { q: "10. ¿Qué pasa si el puerto 8000 ya está ocupado durante la demo?", a: "Cambiamos el puerto del host a 8080 sin reconstruir nada: 'docker run -d --name ecoclasifica-demo -p 8080:8000 ecoclasifica:latest' o '$env:HOST_PORT=8080; docker compose up -d'." }
+    { q: "10. ¿Qué pasa si el puerto 8000 ya está ocupado durante la demo?", a: "Cambiamos el puerto del host a 8080 sin reconstruir nada: 'docker run -d --name ecoclasifica-demo -p 8080:8000 yury1289/ecoclasifica:latest' o '$env:HOST_PORT=8080; docker compose up -d'." }
   ];
   $("#qaGrid").innerHTML = qas.map((x) => `<details class="qa"><summary><span>${esc(x.q)}</span><svg class="ico ico-sm chev"><use href="#i-chev"/></svg></summary><p>${esc(x.a)}</p></details>`).join("");
 })();

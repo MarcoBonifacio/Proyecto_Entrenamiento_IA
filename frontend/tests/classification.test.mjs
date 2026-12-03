@@ -131,3 +131,17 @@ test('ATDD-FE-04: modo automático comercial configurable integrado en App, hook
   assert.equal(hookSource.includes('classifyLive'), true);
   assert.equal(resultCardSource.includes('keepResultWhileLoading'), true);
 });
+
+test('ATDD-FE-05: temporizador automático usa referencias estables sin reiniciarse cada segundo', () => {
+  const hookSource = fs.readFileSync(
+    path.join(FRONTEND_ROOT, 'src/features/classification/hooks/useClassifyImage.ts'),
+    'utf-8'
+  );
+  const appSource = fs.readFileSync(path.join(FRONTEND_ROOT, 'src/App.tsx'), 'utf-8');
+
+  assert.equal(hookSource.includes('const { mutate, reset: resetMutation } = mutation;'), true);
+  assert.equal(hookSource.includes('mutate({ file, fast: true }), [mutate]'), true);
+  assert.equal(hookSource.includes('[mutation]'), false);
+  assert.equal(appSource.includes('captureFromCameraRef.current(true)'), true);
+  assert.equal(appSource.includes('[isCameraOpen, autoScanEnabled, scanIntervalSec, serverReady]'), true);
+});

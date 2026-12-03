@@ -95,8 +95,10 @@ export const useClassifyImage = () => {
     },
   });
 
-  const classify = useCallback((file: File) => mutation.mutate(file), [mutation]);
-  const classifyLive = useCallback((file: File) => mutation.mutate({ file, fast: true }), [mutation]);
+  const { mutate, reset: resetMutation } = mutation;
+
+  const classify = useCallback((file: File) => mutate(file), [mutate]);
+  const classifyLive = useCallback((file: File) => mutate({ file, fast: true }), [mutate]);
 
   const resetAll = useCallback(() => {
     clearTimers();
@@ -104,8 +106,8 @@ export const useClassifyImage = () => {
     setProgress(0);
     setStatusMessage('Listo para analizar');
     setFinalResult(null);
-    mutation.reset();
-  }, [mutation]);
+    resetMutation();
+  }, [resetMutation]);
 
   return {
     classify,
