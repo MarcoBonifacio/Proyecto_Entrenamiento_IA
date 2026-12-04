@@ -1,6 +1,6 @@
 # EcoClasifica — Clasificación Inteligente de Residuos
 
-Proyecto Final — Construcción de Software — **Universidad Continental** (Consolidado 2, Semana 15).
+Proyecto Final — Construcción de Software — **Universidad Continental** (Proyecto final, Semana 16).
 
 **Equipo DEV**
 
@@ -16,7 +16,7 @@ Proyecto Final — Construcción de Software — **Universidad Continental** (Co
 
 | Elemento | Descripción |
 |---|---|
-| **Nombre** | EcoClasifica |
+| **Nombre** | EcoClasifica (Hecho con la ayuda de la Inteligencia Artificial IA)|
 | **Problemática** | Reconocer el material de un residuo para separarlo correctamente es difícil para la ciudadanía. La separación errónea genera contaminación cruzada en puntos limpios y reduce el aprovechamiento de materiales reciclables. |
 | **Objetivo** | Clasificar automáticamente un residuo sólido a partir de una fotografía en 6 categorías y entregar una recomendación de disposición, mediante un modelo ResNet-50 servido por una API REST y una interfaz web. |
 | **Público objetivo** | Ciudadanos y estudiantes que desean reciclar correctamente, puntos limpios, instituciones educativas y proyectos de educación ambiental. |
@@ -310,4 +310,5 @@ Proyecto_Entrenamiento_IA/
 | [Justificación Tecnológica y Alternativas](docs/JUSTIFICACION_TECNOLOGICA_Y_ALTERNATIVAS.md) | Matrices comparativas de ResNet-50, FastAPI, React 19, Docker, Scrum+Gitflow y TDD/ATDD frente a sus alternativas (Requisito `j` y Competencia `c`). |
 | [Observaciones del Docente y Mejoras](docs/MEJORAS_Y_OBSERVACIONES_DOCENTE.md) | Trazabilidad completa de retroalimentaciones recibidas, acciones correctivas y resultados en el incremento final (Requisito `k` y Consideración `f`). |
 | [Manual Técnico Detallado (PDF)](docs/Manual_Tecnico_Detallado_EcoClasifica.pdf) | Manual técnico imprimible consolidado en PDF dentro de `docs/`. |
+
 
